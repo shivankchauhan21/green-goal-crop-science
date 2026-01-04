@@ -1,0 +1,110 @@
+'use client'
+
+import { ShoppingCart, Plus, Minus, Star } from 'lucide-react'
+import { Product, CartItem } from '@/lib/data'
+
+interface EcomProductGridProps {
+  products: Product[]
+  cart: CartItem[]
+  onAddToCart: (productId: string) => void
+  onUpdateQuantity: (productId: string, quantity: number) => void
+}
+
+export function EcomProductGrid({ 
+  products, 
+  cart, 
+  onAddToCart, 
+  onUpdateQuantity 
+}: EcomProductGridProps) {
+  const getCartQuantity = (productId: string) => {
+    return cart.find(item => item.productId === productId)?.quantity || 0
+  }
+
+  const getStockStatus = (stock: number) => {
+    if (stock <= 5) return { text: 'Low Stock', color: 'text-red-600' }
+    return { text: 'In Stock', color: 'text-green-600' }
+  }
+
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+      {products.map(product => {
+        const cartQuantity = getCartQuantity(product.id)
+        const stockStatus = getStockStatus(product.stock)
+        
+        return (
+          <div key={product.id} className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow overflow-hidden">
+            {/* Product Image */}
+            <div className="relative h-32 sm:h-40 lg:h-48 bg-gray-100">
+              <img
+                src={product.image}
+                alt={product.name}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute top-1 right-1 sm:top-2 sm:right-2">
+                <span className={`px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-full text-xs font-medium bg-white ${stockStatus.color}`}>
+                  {stockStatus.text}
+                </span>
+              </div>
+            </div>
+
+            {/* Product Info */}
+            <div className="p-2 sm:p-3 lg:p-4">
+              <div className="mb-1 sm:mb-2">
+                <span className="text-xs text-gray-500 uppercase tracking-wide">{product.category}</span>
+              </div>
+              
+              <h3 className="font-semibold text-gray-900 mb-1 sm:mb-2 text-sm sm:text-base line-clamp-2 leading-tight">
+                {product.name}
+              </h3>
+              
+              <div className="flex items-center mb-1 sm:mb-2">
+                <div className="flex text-yellow-400">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-3 h-3 sm:w-4 sm:h-4 fill-current" />
+                  ))}
+                </div>
+                <span className="text-xs text-gray-500 ml-1 sm:ml-2">(4.5)</span>
+              </div>
+
+              <div className="flex items-center justify-between mb-2 sm:mb-3">
+                <div>
+                  <span className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">₹{product.price}</span>
+                  <span className="text-xs sm:text-sm text-gray-500 ml-1">/{product.unit}</span>
+                </div>
+                <span className="text-xs text-gray-500">{product.stock} left</span>
+              </div>
+
+              {/* Add to Cart / Quantity Controls */}
+              {cartQuantity > 0 ? (
+                <div className="flex items-center justify-between bg-primary-50 rounded-lg p-1.5 sm:p-2">
+                  <button
+                    onClick={() => onUpdateQuantity(product.id, cartQuantity - 1)}
+                    className="p-1 rounded-full bg-white shadow-sm hover:shadow-md"
+                  >
+                    <Minus className="w-3 h-3 sm:w-4 sm:h-4 text-primary-600" />
+                  </button>
+                  <span className="font-semibold text-primary-600 text-sm sm:text-base">{cartQuantity}</span>
+                  <button
+                    onClick={() => onUpdateQuantity(product.id, cartQuantity + 1)}
+                    className="p-1 rounded-full bg-white shadow-sm hover:shadow-md"
+                  >
+                    <Plus className="w-3 h-3 sm:w-4 sm:h-4 text-primary-600" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => onAddToCart(product.id)}
+                  className="w-full bg-primary-600 text-white py-1.5 sm:py-2 px-2 sm:px-4 rounded-lg hover:bg-primary-700 transition-colors flex items-center justify-center space-x-1 sm:space-x-2 text-sm sm:text-base"
+                >
+                  <ShoppingCart className="w-3 h-3 sm:w-4 sm:h-4" />
+                  <span className="hidden sm:inline">Add to Cart</span>
+                  <span className="sm:hidden">Add</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
