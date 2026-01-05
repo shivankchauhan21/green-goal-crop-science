@@ -10,9 +10,12 @@ import { UserProfile } from '@/components/UserProfile'
 import { OrderDrawer } from '@/components/OrderDrawer'
 import { Filter } from 'lucide-react'
 import { products, categories, CartItem, Order } from '@/lib/data'
+import { getCategoryLabel } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
+import { useTranslation } from '@/lib/translations'
 
 export default function UserDashboard() {
+  const { t } = useTranslation()
   const [cart, setCart] = useState<CartItem[]>([])
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
@@ -23,6 +26,10 @@ export default function UserDashboard() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
   const router = useRouter()
+
+  const labels = {
+    ourProducts: t.products.ourProducts
+  }
 
   const handleAddToCart = (productId: string) => {
     setCart(prev => {
@@ -96,7 +103,7 @@ export default function UserDashboard() {
 
         {/* Category Filter */}
         <div className="flex items-center justify-between">
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Our Products</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900">{labels.ourProducts}</h2>
           <div className="flex items-center space-x-2">
             <Filter className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
             <select
@@ -105,7 +112,7 @@ export default function UserDashboard() {
               className="border border-gray-300 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               {categories.map(category => (
-                <option key={category} value={category}>{category}</option>
+                <option key={category} value={category}>{getCategoryLabel(category, t)}</option>
               ))}
             </select>
           </div>

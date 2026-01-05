@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Search, ShoppingCart as CartIcon, User, ChevronDown, LogOut, Package, Heart, Menu, X } from 'lucide-react'
+import { Search, ShoppingCart as CartIcon, User, ChevronDown, LogOut, Package, Heart, Menu, X, Globe } from 'lucide-react'
+import { useTranslation } from '@/lib/translations'
 
 interface EcomHeaderProps {
   cartCount: number
@@ -11,6 +12,7 @@ interface EcomHeaderProps {
   onLogout: () => void
   searchTerm: string
   onSearchChange: (term: string) => void
+  isAuthenticated?: boolean
 }
 
 export function EcomHeader({ 
@@ -20,10 +22,24 @@ export function EcomHeader({
   onOrdersClick, 
   onLogout,
   searchTerm,
-  onSearchChange
+  onSearchChange,
+  isAuthenticated = false
 }: EcomHeaderProps) {
+  const { t, language, setLanguage } = useTranslation()
   const [showProfileMenu, setShowProfileMenu] = useState(false)
   const [showMobileSearch, setShowMobileSearch] = useState(false)
+
+  const labels = {
+    greenGoal: t.header.greenGoal,
+    searchPlaceholder: t.header.searchPlaceholder,
+    searchProducts: t.header.searchProducts,
+    profile: t.common.profile,
+    myProfile: t.header.myProfile,
+    orders: t.header.orders,
+    wishlist: t.header.wishlist,
+    logout: t.common.logout,
+    login: t.auth.login
+  }
 
   return (
     <header className="bg-white shadow-sm border-b sticky top-0 z-40">
@@ -31,7 +47,7 @@ export function EcomHeader({
         <div className="flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center">
-            <h1 className="text-lg md:text-xl font-bold text-primary-600">Green Goal</h1>
+            <h1 className="text-lg md:text-xl font-bold text-primary-600">{labels.greenGoal}</h1>
           </div>
 
           {/* Desktop Search Bar */}
@@ -40,7 +56,7 @@ export function EcomHeader({
               <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search for pesticides, fertilizers..."
+                placeholder={labels.searchPlaceholder}
                 value={searchTerm}
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
@@ -50,6 +66,15 @@ export function EcomHeader({
 
           {/* Right Actions */}
           <div className="flex items-center space-x-2">
+            {/* Language Toggle */}
+            <button
+              onClick={() => setLanguage(language === 'en' ? 'hi' : 'en')}
+              className="p-2 text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg flex items-center space-x-1"
+            >
+              <Globe className="w-4 h-4" />
+              <span className="text-sm font-medium">{language === 'en' ? 'हिं' : 'EN'}</span>
+            </button>
+
             {/* Mobile Search Toggle */}
             <button
               onClick={() => setShowMobileSearch(!showMobileSearch)}
@@ -65,52 +90,67 @@ export function EcomHeader({
                 className="flex items-center space-x-1 p-2 text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg"
               >
                 <User className="w-5 h-5" />
-                <span className="hidden sm:block text-sm">Profile</span>
+                <span className="hidden sm:block text-sm">{labels.profile}</span>
                 <ChevronDown className="w-3 h-3" />
               </button>
 
               {showProfileMenu && (
                 <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border py-2 z-50">
-                  <button
-                    onClick={() => {
-                      onProfileClick()
-                      setShowProfileMenu(false)
-                    }}
-                    className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-50 flex items-center space-x-2"
-                  >
-                    <User className="w-4 h-4" />
-                    <span>My Profile</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      onOrdersClick()
-                      setShowProfileMenu(false)
-                    }}
-                    className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-50 flex items-center space-x-2"
-                  >
-                    <Package className="w-4 h-4" />
-                    <span>Orders</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowProfileMenu(false)
-                    }}
-                    className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-50 flex items-center space-x-2"
-                  >
-                    <Heart className="w-4 h-4" />
-                    <span>Wishlist</span>
-                  </button>
-                  <hr className="my-2" />
-                  <button
-                    onClick={() => {
-                      onLogout()
-                      setShowProfileMenu(false)
-                    }}
-                    className="w-full px-4 py-2 text-left text-red-600 hover:bg-red-50 flex items-center space-x-2"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    <span>Logout</span>
-                  </button>
+                  {isAuthenticated ? (
+                    <>
+                      <button
+                        onClick={() => {
+                          onProfileClick()
+                          setShowProfileMenu(false)
+                        }}
+                        className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-50 flex items-center space-x-2"
+                      >
+                        <User className="w-4 h-4" />
+                        <span>{labels.myProfile}</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          onOrdersClick()
+                          setShowProfileMenu(false)
+                        }}
+                        className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-50 flex items-center space-x-2"
+                      >
+                        <Package className="w-4 h-4" />
+                        <span>{labels.orders}</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowProfileMenu(false)
+                        }}
+                        className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-50 flex items-center space-x-2"
+                      >
+                        <Heart className="w-4 h-4" />
+                        <span>{labels.wishlist}</span>
+                      </button>
+                      <hr className="my-2" />
+                      <button
+                        onClick={() => {
+                          onLogout()
+                          setShowProfileMenu(false)
+                        }}
+                        className="w-full px-4 py-2 text-left text-red-600 hover:bg-red-50 flex items-center space-x-2"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>{labels.logout}</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        onProfileClick()
+                        setShowProfileMenu(false)
+                      }}
+                      className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-50 flex items-center space-x-2"
+                    >
+                      <User className="w-4 h-4" />
+                      <span>{labels.login}</span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -137,7 +177,7 @@ export function EcomHeader({
               <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search products..."
+                placeholder={labels.searchProducts}
                 value={searchTerm}
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"

@@ -54,9 +54,9 @@ A Next.js-based B2B pesticide marketplace UI with role-based dashboards and full
 
 | Role | Phone Number | OTP | Landing Page |
 |------|-------------|-----|-------------|
-| Superadmin | 9876543210 | 1234 | KPI Dashboard |
-| Sales Admin | 9876543211 | 1234 | Operational Dashboard |
-| Shop Owner | 9876543212 | 1234 | Product Catalog |
+| Superadmin | 0000000000 | 1234 | KPI Dashboard |
+| Sales Admin | 1111111111 | 1234 | Operational Dashboard |
+| Shop Owner | 2222222222 | 1234 | Product Catalog |
 
 ## User Flows
 
