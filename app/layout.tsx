@@ -1,6 +1,7 @@
 import './globals.css'
 import { Inter } from 'next/font/google'
 import { TranslationProvider } from '@/lib/translations'
+import { ReduxProvider } from '@/lib/store/provider'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -17,9 +18,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <TranslationProvider>
-          {children}
-        </TranslationProvider>
+        <ReduxProvider>
+          <TranslationProvider>
+            {children}
+          </TranslationProvider>
+        </ReduxProvider>
       </body>
     </html>
   )

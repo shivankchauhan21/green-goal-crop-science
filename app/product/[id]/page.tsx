@@ -1,5 +1,5 @@
-import { products, reviews } from '@/lib/data'
-import { ProductPageClient } from '@/components/ProductPageClient'
+import { products } from '@/lib/data'
+import ProductPageClient from '@/components/ProductPageClient'
 
 export async function generateStaticParams() {
   return products.map((product) => ({
@@ -14,14 +14,9 @@ export default function ProductPage({ params }: { params: { id: string } }) {
     return <div>Product not found</div>
   }
 
-  const productReviews = reviews.filter(r => r.productId === params.id)
-  const relatedProducts = products.filter(p => product.relatedProducts.includes(p.id))
-
   return (
     <ProductPageClient 
       product={product}
-      productReviews={productReviews}
-      relatedProducts={relatedProducts}
     />
   )
 }

@@ -1,16 +1,26 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { DashboardLayout } from '@/components/DashboardLayout'
 import { KpiCard } from '@/components/KpiCard'
 import { OrderTable } from '@/components/OrderTable'
 import { OrderDrawer } from '@/components/OrderDrawer'
 import { ShoppingCart, Clock, DollarSign, Users } from 'lucide-react'
 import { orders, Order } from '@/lib/data'
+import { checkAuth } from '@/lib/auth'
 
 export default function SuperadminDashboard() {
+  const router = useRouter()
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+
+  useEffect(() => {
+    const { isAuthenticated, userRole } = checkAuth()
+    if (!isAuthenticated || userRole !== 'superadmin') {
+      router.push('/')
+    }
+  }, [])
 
   const handleViewOrder = (order: Order) => {
     setSelectedOrder(order)

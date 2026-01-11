@@ -1,7 +1,7 @@
 export const users = [
-  { id: '1', name: 'Rajesh Agro Store', phone: '+919876543210', zone: 'North Delhi', admin: 'Amit Kumar' },
-  { id: '2', name: 'Sharma Seeds', phone: '+919876543211', zone: 'South Delhi', admin: 'Priya Singh' },
-  { id: '3', name: 'Green Valley Farm', phone: '+919876543212', zone: 'North Delhi', admin: 'Amit Kumar' },
+  { id: '1', name: 'Rajesh Agro Store', phone: '+910000000000', zone: 'North Delhi', admin: 'Amit Kumar' },
+  { id: '2', name: 'Sharma Seeds', phone: '+911111111111', zone: 'South Delhi', admin: 'Priya Singh' },
+  { id: '3', name: 'Green Valley Farm', phone: '+912222222222', zone: 'North Delhi', admin: 'Amit Kumar' },
 ]
 
 export const admins = [

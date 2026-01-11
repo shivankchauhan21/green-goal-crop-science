@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { DashboardLayout } from '@/components/DashboardLayout'
 import { ProductCatalog } from '@/components/ProductCatalog'
 import { ShoppingCart } from '@/components/ShoppingCart'
@@ -9,8 +10,10 @@ import { OrderTable } from '@/components/OrderTable'
 import { OrderDrawer } from '@/components/OrderDrawer'
 import { Plus, Users, MapPin } from 'lucide-react'
 import { orders, users, products, Order, CartItem } from '@/lib/data'
+import { checkAuth } from '@/lib/auth'
 
 export default function AdminDashboard() {
+  const router = useRouter()
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const [showCreateUser, setShowCreateUser] = useState(false)
@@ -19,6 +22,13 @@ export default function AdminDashboard() {
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [showOrderSuccess, setShowOrderSuccess] = useState(false)
   const [lastOrderId, setLastOrderId] = useState<string>('')
+
+  useEffect(() => {
+    const { isAuthenticated, userRole } = checkAuth()
+    if (!isAuthenticated || userRole !== 'admin') {
+      router.push('/')
+    }
+  }, [])
 
   // Filter data for current admin (mock: Amit Kumar)
   const adminOrders = orders.filter(order => order.adminName === 'Amit Kumar')

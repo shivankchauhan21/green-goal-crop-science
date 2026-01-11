@@ -2,14 +2,14 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useAppSelector } from '@/lib/store/hooks'
 
 export default function DashboardPage() {
   const router = useRouter()
+  const { isAuthenticated, userRole } = useAppSelector(state => state.auth)
 
   useEffect(() => {
-    const userRole = localStorage.getItem('userRole')
-    
-    if (!userRole) {
+    if (!isAuthenticated) {
       router.push('/auth')
       return
     }
@@ -27,7 +27,7 @@ export default function DashboardPage() {
       default:
         router.push('/auth')
     }
-  }, [router])
+  }, [router, isAuthenticated, userRole])
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center">

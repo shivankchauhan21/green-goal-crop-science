@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { EcomHeader } from '@/components/EcomHeader'
 import { ProductCarousel } from '@/components/ProductCarousel'
 import { EcomProductGrid } from '@/components/EcomProductGrid'
@@ -9,72 +10,75 @@ import { OrderSuccess } from '@/components/OrderSuccess'
 import { UserProfile } from '@/components/UserProfile'
 import { OrderDrawer } from '@/components/OrderDrawer'
 import { Filter } from 'lucide-react'
-import { products, categories, CartItem, Order } from '@/lib/data'
+import { products, categories, Order } from '@/lib/data'
 import { getCategoryLabel } from '@/lib/utils'
-import { useRouter } from 'next/navigation'
 import { useTranslation } from '@/lib/translations'
+import { useAppSelector, useAppDispatch } from '@/lib/store/hooks'
+import { logout } from '@/lib/store/slices/authSlice'
+import { addToCart, updateQuantity, clearCart } from '@/lib/store/slices/cartSlice'
+import { 
+  setCartOpen, 
+  setProfileOpen, 
+  setOrderDrawerOpen, 
+  setShowOrderSuccess,
+  setSearchTerm,
+  setSelectedCategory
+} from '@/lib/store/slices/uiSlice'
+import { useState } from 'react'
 
 export default function UserDashboard() {
   const { t } = useTranslation()
-  const [cart, setCart] = useState<CartItem[]>([])
-  const [isCartOpen, setIsCartOpen] = useState(false)
-  const [isProfileOpen, setIsProfileOpen] = useState(false)
-  const [showOrderSuccess, setShowOrderSuccess] = useState(false)
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
-  const [isOrderDrawerOpen, setIsOrderDrawerOpen] = useState(false)
-  const [lastOrderId, setLastOrderId] = useState<string>('')
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('All')
   const router = useRouter()
+  const dispatch = useAppDispatch()
+  
+  const { isAuthenticated, userRole } = useAppSelector(state => state.auth)
+  const { items: cart } = useAppSelector(state => state.cart)
+  const { 
+    isCartOpen, 
+    isProfileOpen, 
+    isOrderDrawerOpen, 
+    showOrderSuccess, 
+    lastOrderId,
+    searchTerm,
+    selectedCategory
+  } = useAppSelector(state => state.ui)
+  
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
+
+  useEffect(() => {
+    if (!isAuthenticated || userRole !== 'user') {
+      router.push('/')
+    }
+  }, [isAuthenticated, userRole, router])
 
   const labels = {
     ourProducts: t.products.ourProducts
   }
 
   const handleAddToCart = (productId: string) => {
-    setCart(prev => {
-      const existing = prev.find(item => item.productId === productId)
-      if (existing) {
-        return prev.map(item => 
-          item.productId === productId 
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        )
-      }
-      return [...prev, { productId, quantity: 1 }]
-    })
+    dispatch(addToCart(productId))
   }
 
   const handleUpdateQuantity = (productId: string, quantity: number) => {
-    if (quantity <= 0) {
-      setCart(prev => prev.filter(item => item.productId !== productId))
-    } else {
-      setCart(prev => prev.map(item => 
-        item.productId === productId 
-          ? { ...item, quantity }
-          : item
-      ))
-    }
+    dispatch(updateQuantity({ productId, quantity }))
   }
 
   const handlePlaceOrder = () => {
     const orderId = `ORD${Date.now().toString().slice(-6)}`
-    setLastOrderId(orderId)
-    setCart([])
-    setIsCartOpen(false)
-    setShowOrderSuccess(true)
+    dispatch(setShowOrderSuccess({ show: true, orderId }))
+    dispatch(clearCart())
+    dispatch(setCartOpen(false))
   }
 
   const handleViewOrder = (order: Order) => {
     setSelectedOrder(order)
-    setIsOrderDrawerOpen(true)
-    setIsProfileOpen(false)
+    dispatch(setOrderDrawerOpen(true))
+    dispatch(setProfileOpen(false))
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('userRole')
-    localStorage.removeItem('userPhone')
-    router.push('/auth')
+    dispatch(logout())
+    router.push('/')
   }
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
@@ -89,12 +93,12 @@ export default function UserDashboard() {
     <div className="min-h-screen bg-gray-50">
       <EcomHeader
         cartCount={cartCount}
-        onCartClick={() => setIsCartOpen(true)}
-        onProfileClick={() => setIsProfileOpen(true)}
-        onOrdersClick={() => setIsProfileOpen(true)}
+        onCartClick={() => dispatch(setCartOpen(true))}
+        onProfileClick={() => dispatch(setProfileOpen(true))}
+        onOrdersClick={() => dispatch(setProfileOpen(true))}
         onLogout={handleLogout}
         searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
+        onSearchChange={(term) => dispatch(setSearchTerm(term))}
       />
 
       <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6 lg:space-y-8">
@@ -108,7 +112,7 @@ export default function UserDashboard() {
             <Filter className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
             <select
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
+              onChange={(e) => dispatch(setSelectedCategory(e.target.value))}
               className="border border-gray-300 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               {categories.map(category => (
@@ -133,25 +137,25 @@ export default function UserDashboard() {
         onUpdateQuantity={handleUpdateQuantity}
         onPlaceOrder={handlePlaceOrder}
         isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
+        onClose={() => dispatch(setCartOpen(false))}
       />
 
       <OrderSuccess
         isOpen={showOrderSuccess}
-        onClose={() => setShowOrderSuccess(false)}
+        onClose={() => dispatch(setShowOrderSuccess({ show: false }))}
         orderId={lastOrderId}
       />
 
       <UserProfile
         isOpen={isProfileOpen}
-        onClose={() => setIsProfileOpen(false)}
+        onClose={() => dispatch(setProfileOpen(false))}
         onViewOrder={handleViewOrder}
       />
 
       <OrderDrawer
         order={selectedOrder}
         isOpen={isOrderDrawerOpen}
-        onClose={() => setIsOrderDrawerOpen(false)}
+        onClose={() => dispatch(setOrderDrawerOpen(false))}
       />
     </div>
   )

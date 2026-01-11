@@ -45,7 +45,7 @@ export function UserProfile({ isOpen, onClose, onViewOrder }: UserProfileProps) 
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Phone:</span>
-                  <span className="font-medium">+91 9876543210</span>
+                  <span className="font-medium">+91 0000000000</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Zone:</span>

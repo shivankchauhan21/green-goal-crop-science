@@ -3,15 +3,18 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { useTranslation } from '@/lib/translations'
+import { useAppDispatch } from '@/lib/store/hooks'
+import { login } from '@/lib/store/slices/authSlice'
 
 interface LoginModalProps {
   isOpen: boolean
   onClose: () => void
-  onLoginSuccess: () => void
+  onLoginSuccess: (userRole: string) => void
 }
 
 export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps) {
   const { t } = useTranslation()
+  const dispatch = useAppDispatch()
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
   const [step, setStep] = useState<'phone' | 'otp'>('phone')
@@ -24,7 +27,7 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
     enterPhone: t.auth.enterPhone,
     sendOtp: t.auth.sendOtp,
     enterOtp: t.auth.enterOtp,
-    otpSent: t.auth.otpSent,
+    otpSentTo: t.auth.otpSentTo,
     verify: t.auth.verify,
     resendOtp: t.auth.resendOtp,
     cancel: t.common.cancel
@@ -47,12 +50,21 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000))
     
-    // Store auth data (prepare for Supabase integration)
-    localStorage.setItem('userRole', 'user')
-    localStorage.setItem('userPhone', phone)
+    // Determine role based on phone number
+    let userRole = 'user'
+    if (phone === '0000000000') userRole = 'superadmin'
+    else if (phone === '1111111111') userRole = 'admin'
+    else if (phone === '2222222222') userRole = 'user'
+    
+    // Dispatch login action to Redux store
+    dispatch(login({ 
+      userRole, 
+      userPhone: phone,
+      userName: `User ${phone.slice(-4)}` // Mock username
+    }))
     
     setIsLoading(false)
-    onLoginSuccess()
+    onLoginSuccess(userRole)
     handleClose()
   }
 
@@ -114,7 +126,7 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
                 {labels.enterOtp}
               </label>
               <p className="text-sm text-gray-600 mb-2">
-                {labels.otpSent} +91 {phone}
+                {labels.otpSentTo} +91 {phone}
               </p>
               <input
                 type="text"

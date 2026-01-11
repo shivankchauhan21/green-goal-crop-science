@@ -12,7 +12,7 @@ export default function BillingPage() {
   const mockOrder = {
     id: 'ORD003',
     customerName: 'Rajesh Agro Store',
-    customerPhone: '+919876543210',
+    customerPhone: '+910000000000',
     items: [
       { productId: '1', quantity: 2, price: 450 },
       { productId: '3', quantity: 5, price: 280 }

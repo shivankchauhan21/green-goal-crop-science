@@ -2,95 +2,69 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ArrowLeft, Star, Plus, Minus } from 'lucide-react'
+import { Product, products } from '@/lib/data'
 import { EcomHeader } from '@/components/EcomHeader'
 import { ShoppingCart } from '@/components/ShoppingCart'
 import { OrderSuccess } from '@/components/OrderSuccess'
-import { Star, Plus, Minus, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
-import { products, reviews, CartItem, Product } from '@/lib/data'
 import { getCategoryLabel } from '@/lib/utils'
 import { useTranslation } from '@/lib/translations'
+import { useAppSelector, useAppDispatch } from '@/lib/store/hooks'
+import { logout } from '@/lib/store/slices/authSlice'
+import { addToCart, updateQuantity, clearCart } from '@/lib/store/slices/cartSlice'
+import { 
+  setCartOpen, 
+  setShowOrderSuccess,
+  setSearchTerm
+} from '@/lib/store/slices/uiSlice'
 
 interface ProductPageClientProps {
   product: Product
-  productReviews: any[]
-  relatedProducts: Product[]
 }
 
-export function ProductPageClient({ product, productReviews, relatedProducts }: ProductPageClientProps) {
+export default function ProductPageClient({ product }: ProductPageClientProps) {
   const { t } = useTranslation()
   const router = useRouter()
+  const dispatch = useAppDispatch()
   
-  const [cart, setCart] = useState<CartItem[]>([])
-  const [isCartOpen, setIsCartOpen] = useState(false)
-  const [showOrderSuccess, setShowOrderSuccess] = useState(false)
-  const [lastOrderId, setLastOrderId] = useState<string>('')
-  const [searchTerm, setSearchTerm] = useState('')
-  const [currentReviewPage, setCurrentReviewPage] = useState(1)
+  const { items: cart } = useAppSelector(state => state.cart)
+  const { isCartOpen, showOrderSuccess, lastOrderId, searchTerm } = useAppSelector(state => state.ui)
+  
   const [showAllDescription, setShowAllDescription] = useState(false)
 
   const labels = {
+    lowStock: t.products.lowStock,
+    inStock: t.products.inStock,
+    left: t.products.left,
+    addToCart: t.products.addToCart,
     aboutProduct: t.products.aboutProduct,
-    customerReviews: t.products.customerReviews,
     showMore: t.products.showMore,
     showLess: t.products.showLess,
-    reviewsCount: t.products.reviewsCount,
-    outOf5: t.products.outOf5,
-    verified: t.products.verified,
-    addToCart: t.products.addToCart,
-    inStock: t.products.inStock,
-    lowStock: t.products.lowStock,
-    left: t.products.left,
     relatedProducts: t.products.relatedProducts
   }
 
-  const reviewsPerPage = 5
-  const totalPages = Math.ceil(productReviews.length / reviewsPerPage)
-  const currentReviews = productReviews.slice(
-    (currentReviewPage - 1) * reviewsPerPage,
-    currentReviewPage * reviewsPerPage
-  )
-
-  const averageRating = productReviews.length > 0 
-    ? productReviews.reduce((sum, review) => sum + review.rating, 0) / productReviews.length 
-    : 0
+  const relatedProducts = products.filter(p => 
+    product.relatedProducts?.includes(p.id) || 
+    (p.category === product.category && p.id !== product.id)
+  ).slice(0, 3)
 
   const handleAddToCart = (productId: string) => {
-    setCart(prev => {
-      const existing = prev.find(item => item.productId === productId)
-      if (existing) {
-        return prev.map(item => 
-          item.productId === productId 
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        )
-      }
-      return [...prev, { productId, quantity: 1 }]
-    })
+    dispatch(addToCart(productId))
   }
 
   const handleUpdateQuantity = (productId: string, quantity: number) => {
-    if (quantity <= 0) {
-      setCart(prev => prev.filter(item => item.productId !== productId))
-    } else {
-      setCart(prev => prev.map(item => 
-        item.productId === productId 
-          ? { ...item, quantity }
-          : item
-      ))
-    }
+    dispatch(updateQuantity({ productId, quantity }))
   }
 
   const handlePlaceOrder = () => {
     const orderId = `ORD${Date.now().toString().slice(-6)}`
-    setLastOrderId(orderId)
-    setCart([])
-    setIsCartOpen(false)
-    setShowOrderSuccess(true)
+    dispatch(setShowOrderSuccess({ show: true, orderId }))
+    dispatch(clearCart())
+    dispatch(setCartOpen(false))
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('userRole')
-    localStorage.removeItem('userPhone')
+    dispatch(logout())
     router.push('/auth')
   }
 
@@ -103,12 +77,12 @@ export function ProductPageClient({ product, productReviews, relatedProducts }: 
     <div className="min-h-screen bg-gray-50">
       <EcomHeader
         cartCount={cartCount}
-        onCartClick={() => setIsCartOpen(true)}
+        onCartClick={() => dispatch(setCartOpen(true))}
         onProfileClick={() => {}}
         onOrdersClick={() => {}}
         onLogout={handleLogout}
         searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
+        onSearchChange={(term) => dispatch(setSearchTerm(term))}
       />
 
       <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
@@ -142,12 +116,10 @@ export function ProductPageClient({ product, productReviews, relatedProducts }: 
                 {[...Array(5)].map((_, i) => (
                   <Star
                     key={i}
-                    className={`w-5 h-5 ${i < Math.floor(averageRating) ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
+                    className={`w-5 h-5 ${i < 4 ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
                   />
                 ))}
-                <span className="ml-2 text-sm text-gray-600">
-                  {averageRating.toFixed(1)} {labels.outOf5} ({productReviews.length} {labels.reviewsCount})
-                </span>
+                <span className="ml-2 text-sm text-gray-600">4.5 out of 5</span>
               </div>
             </div>
 
@@ -208,86 +180,60 @@ export function ProductPageClient({ product, productReviews, relatedProducts }: 
           </div>
         </div>
 
-        <div className="bg-white rounded-lg p-6 mb-8">
-          <h2 className="text-xl font-semibold mb-6">{labels.customerReviews}</h2>
-          
-          <div className="space-y-6">
-            {currentReviews.map(review => (
-              <div key={review.id} className="border-b border-gray-200 pb-6 last:border-b-0">
-                <div className="flex items-start justify-between mb-2">
-                  <div>
-                    <h4 className="font-medium text-gray-900">{review.userName}</h4>
-                    <div className="flex items-center mt-1">
-                      {[...Array(5)].map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`w-4 h-4 ${i < review.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
-                        />
-                      ))}
-                      <span className="ml-2 text-sm text-gray-500">{labels.verified}</span>
-                    </div>
-                  </div>
-                  <span className="text-sm text-gray-500">{new Date(review.date).toLocaleDateString()}</span>
-                </div>
-                <p className="text-gray-700">{review.comment}</p>
-              </div>
-            ))}
-          </div>
-
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center space-x-2 mt-6">
-              <button
-                onClick={() => setCurrentReviewPage(prev => Math.max(prev - 1, 1))}
-                disabled={currentReviewPage === 1}
-                className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              
-              {[...Array(totalPages)].map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setCurrentReviewPage(i + 1)}
-                  className={`px-3 py-2 rounded-lg ${
-                    currentReviewPage === i + 1
-                      ? 'bg-primary-600 text-white'
-                      : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  {i + 1}
-                </button>
-              ))}
-              
-              <button
-                onClick={() => setCurrentReviewPage(prev => Math.min(prev + 1, totalPages))}
-                disabled={currentReviewPage === totalPages}
-                className="p-2 rounded-lg border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
-
         <div className="bg-white rounded-lg p-6">
           <h2 className="text-xl font-semibold mb-6">{labels.relatedProducts}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {relatedProducts.map(relatedProduct => (
-              <div
-                key={relatedProduct.id}
-                onClick={() => router.push(`/product/${relatedProduct.id}`)}
-                className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
-              >
-                <img
-                  src={relatedProduct.image}
-                  alt={relatedProduct.name}
-                  className="w-full h-32 object-cover rounded-lg mb-3"
-                />
-                <h3 className="font-medium text-gray-900 mb-1 line-clamp-2">{relatedProduct.name}</h3>
-                <p className="text-sm text-gray-600 mb-2">{getCategoryLabel(relatedProduct.category, t)}</p>
-                <p className="text-lg font-bold text-primary-600">₹{relatedProduct.price}</p>
-              </div>
-            ))}
+            {relatedProducts.map(relatedProduct => {
+              const relatedCartQuantity = cart.find(item => item.productId === relatedProduct.id)?.quantity || 0
+              
+              return (
+                <div
+                  key={relatedProduct.id}
+                  className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+                >
+                  <div 
+                    onClick={() => router.push(`/product/${relatedProduct.id}`)}
+                    className="cursor-pointer"
+                  >
+                    <img
+                      src={relatedProduct.image}
+                      alt={relatedProduct.name}
+                      className="w-full h-32 object-cover rounded-lg mb-3"
+                    />
+                    <h3 className="font-medium text-gray-900 mb-1 line-clamp-2">{relatedProduct.name}</h3>
+                    <p className="text-sm text-gray-600 mb-2">{getCategoryLabel(relatedProduct.category, t)}</p>
+                    <p className="text-lg font-bold text-primary-600">₹{relatedProduct.price}</p>
+                  </div>
+                  
+                  <div className="mt-3" onClick={(e) => e.stopPropagation()}>
+                    {relatedCartQuantity > 0 ? (
+                      <div className="flex items-center justify-between bg-primary-50 rounded-lg p-2">
+                        <button
+                          onClick={() => handleUpdateQuantity(relatedProduct.id, relatedCartQuantity - 1)}
+                          className="p-1 rounded-full bg-white shadow-sm hover:shadow-md"
+                        >
+                          <Minus className="w-3 h-3 text-primary-600" />
+                        </button>
+                        <span className="font-semibold text-primary-600 text-sm">{relatedCartQuantity}</span>
+                        <button
+                          onClick={() => handleUpdateQuantity(relatedProduct.id, relatedCartQuantity + 1)}
+                          className="p-1 rounded-full bg-white shadow-sm hover:shadow-md"
+                        >
+                          <Plus className="w-3 h-3 text-primary-600" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => handleAddToCart(relatedProduct.id)}
+                        className="w-full bg-primary-600 text-white py-2 px-3 rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium"
+                      >
+                        {labels.addToCart}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
       </main>
@@ -298,12 +244,12 @@ export function ProductPageClient({ product, productReviews, relatedProducts }: 
         onUpdateQuantity={handleUpdateQuantity}
         onPlaceOrder={handlePlaceOrder}
         isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
+        onClose={() => dispatch(setCartOpen(false))}
       />
 
       <OrderSuccess
         isOpen={showOrderSuccess}
-        onClose={() => setShowOrderSuccess(false)}
+        onClose={() => dispatch(setShowOrderSuccess({ show: false }))}
         orderId={lastOrderId}
       />
     </div>

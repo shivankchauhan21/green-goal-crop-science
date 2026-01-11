@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { EcomHeader } from '@/components/EcomHeader'
 import { EcomProductGrid } from '@/components/EcomProductGrid'
@@ -8,21 +8,43 @@ import { ProductCarousel } from '@/components/ProductCarousel'
 import { ShoppingCart } from '@/components/ShoppingCart'
 import { LoginModal } from '@/components/LoginModal'
 import { OrderSuccess } from '@/components/OrderSuccess'
-import { products, CartItem } from '@/lib/data'
+import { UserProfile } from '@/components/UserProfile'
+import { OrderDrawer } from '@/components/OrderDrawer'
+import { products, Order } from '@/lib/data'
 import { useTranslation } from '@/lib/translations'
+import { useAppSelector, useAppDispatch } from '@/lib/store/hooks'
+import { logout } from '@/lib/store/slices/authSlice'
+import { addToCart, updateQuantity } from '@/lib/store/slices/cartSlice'
+import { 
+  setCartOpen, 
+  setLoginModalOpen, 
+  setProfileOpen, 
+  setOrderDrawerOpen, 
+  setShowOrderSuccess,
+  setSearchTerm,
+  setSelectedCategory
+} from '@/lib/store/slices/uiSlice'
+import { useState } from 'react'
 
 export default function HomePage() {
   const { t } = useTranslation()
   const router = useRouter()
+  const dispatch = useAppDispatch()
   
-  const [cart, setCart] = useState<CartItem[]>([])
-  const [isCartOpen, setIsCartOpen] = useState(false)
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false)
-  const [showOrderSuccess, setShowOrderSuccess] = useState(false)
-  const [lastOrderId, setLastOrderId] = useState<string>('')
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<string>('all')
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const { isAuthenticated } = useAppSelector(state => state.auth)
+  const { items: cart } = useAppSelector(state => state.cart)
+  const { 
+    isCartOpen, 
+    isLoginModalOpen, 
+    isProfileOpen, 
+    isOrderDrawerOpen, 
+    showOrderSuccess, 
+    lastOrderId,
+    searchTerm,
+    selectedCategory
+  } = useAppSelector(state => state.ui)
+  
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
 
   const labels = {
     featuredProducts: t.common.featuredProducts,
@@ -32,80 +54,65 @@ export default function HomePage() {
     all: t.common.all
   }
 
-  // Check authentication status
-  const checkAuth = () => {
-    const userRole = localStorage.getItem('userRole')
-    const userPhone = localStorage.getItem('userPhone')
-    return !!(userRole && userPhone)
-  }
-
   const handleAddToCart = (productId: string) => {
-    setCart(prev => {
-      const existing = prev.find(item => item.productId === productId)
-      if (existing) {
-        return prev.map(item => 
-          item.productId === productId 
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        )
-      }
-      return [...prev, { productId, quantity: 1 }]
-    })
+    dispatch(addToCart(productId))
   }
 
   const handleUpdateQuantity = (productId: string, quantity: number) => {
-    if (quantity <= 0) {
-      setCart(prev => prev.filter(item => item.productId !== productId))
-    } else {
-      setCart(prev => prev.map(item => 
-        item.productId === productId 
-          ? { ...item, quantity }
-          : item
-      ))
-    }
+    dispatch(updateQuantity({ productId, quantity }))
   }
 
   const handlePlaceOrder = () => {
-    // Check if user is authenticated before placing order
-    if (!checkAuth()) {
-      setIsLoginModalOpen(true)
+    if (!isAuthenticated) {
+      dispatch(setLoginModalOpen(true))
       return
     }
 
     const orderId = `ORD${Date.now().toString().slice(-6)}`
-    setLastOrderId(orderId)
-    setCart([])
-    setIsCartOpen(false)
-    setShowOrderSuccess(true)
+    dispatch(setShowOrderSuccess({ show: true, orderId }))
+    dispatch(setCartOpen(false))
   }
 
-  const handleLoginSuccess = () => {
-    setIsAuthenticated(true)
-    setIsLoginModalOpen(false)
-    // Proceed with order after login
-    handlePlaceOrder()
+  const handleLoginSuccess = (userRole: string) => {
+    dispatch(setLoginModalOpen(false))
+    
+    switch(userRole) {
+      case 'superadmin':
+        router.push('/dashboard/superadmin')
+        break
+      case 'admin':
+        router.push('/dashboard/admin')
+        break
+      case 'user':
+      default:
+        break
+    }
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('userRole')
-    localStorage.removeItem('userPhone')
-    setIsAuthenticated(false)
+    dispatch(logout())
   }
 
   const handleProfileClick = () => {
-    if (!checkAuth()) {
-      setIsLoginModalOpen(true)
+    if (!isAuthenticated) {
+      dispatch(setLoginModalOpen(true))
       return
     }
-    // Navigate to profile or show profile modal
+    dispatch(setProfileOpen(true))
   }
 
   const handleOrdersClick = () => {
-    if (!checkAuth()) {
-      setIsLoginModalOpen(true)
+    if (!isAuthenticated) {
+      dispatch(setLoginModalOpen(true))
       return
     }
-    // Navigate to orders page
+    dispatch(setProfileOpen(true))
+  }
+
+  const handleViewOrder = (order: Order) => {
+    setSelectedOrder(order)
+    dispatch(setOrderDrawerOpen(true))
+    dispatch(setProfileOpen(false))
   }
 
   // Filter products based on search and category
@@ -122,20 +129,20 @@ export default function HomePage() {
     <div className="min-h-screen bg-gray-50">
       <EcomHeader
         cartCount={cartCount}
-        onCartClick={() => setIsCartOpen(true)}
+        onCartClick={() => dispatch(setCartOpen(true))}
         onProfileClick={handleProfileClick}
         onOrdersClick={handleOrdersClick}
         onLogout={handleLogout}
         searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
-        isAuthenticated={checkAuth()}
+        onSearchChange={(term) => dispatch(setSearchTerm(term))}
+        isAuthenticated={isAuthenticated}
       />
 
       <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
         {/* Featured Products Carousel */}
         <section className="mb-8">
           <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-4">{labels.featuredProducts}</h2>
-          <ProductCarousel products={products.slice(0, 6)} />
+          <ProductCarousel />
         </section>
 
         {/* Category Filter */}
@@ -144,7 +151,7 @@ export default function HomePage() {
             {categories.map(category => (
               <button
                 key={category}
-                onClick={() => setSelectedCategory(category)}
+                onClick={() => dispatch(setSelectedCategory(category))}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
                   selectedCategory === category
                     ? 'bg-primary-600 text-white'
@@ -175,19 +182,31 @@ export default function HomePage() {
         onUpdateQuantity={handleUpdateQuantity}
         onPlaceOrder={handlePlaceOrder}
         isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
+        onClose={() => dispatch(setCartOpen(false))}
       />
 
       <LoginModal
         isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
+        onClose={() => dispatch(setLoginModalOpen(false))}
         onLoginSuccess={handleLoginSuccess}
       />
 
       <OrderSuccess
         isOpen={showOrderSuccess}
-        onClose={() => setShowOrderSuccess(false)}
+        onClose={() => dispatch(setShowOrderSuccess({ show: false }))}
         orderId={lastOrderId}
+      />
+
+      <UserProfile
+        isOpen={isProfileOpen}
+        onClose={() => dispatch(setProfileOpen(false))}
+        onViewOrder={handleViewOrder}
+      />
+
+      <OrderDrawer
+        order={selectedOrder}
+        isOpen={isOrderDrawerOpen}
+        onClose={() => dispatch(setOrderDrawerOpen(false))}
       />
     </div>
   )
