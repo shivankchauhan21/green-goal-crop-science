@@ -237,5 +237,30 @@ export const en = {
     subtotal: 'Subtotal:',
     tax: 'Tax (18%):',
     total: 'Total:'
+  },
+
+  // Footer
+  footer: {
+    companyName: 'Green Goal Crop Science',
+    tagline: 'Your Trusted Partner in Crop Protection',
+    quickLinks: 'Quick Links',
+    products: 'Products',
+    orders: 'My Orders',
+    profile: 'My Profile',
+    support: 'Support',
+    contactUs: 'Contact Us',
+    aboutUs: 'About Us',
+    privacyPolicy: 'Privacy Policy',
+    termsConditions: 'Terms & Conditions',
+    businessHours: 'Business Hours',
+    mondayFriday: 'Monday - Friday: 9:00 AM - 6:00 PM',
+    saturday: 'Saturday: 9:00 AM - 2:00 PM',
+    sunday: 'Sunday: Closed',
+    features: 'Why Choose Us',
+    qualityProducts: 'Quality Products',
+    fastDelivery: 'Fast Delivery',
+    expertSupport: 'Expert Support',
+    allRightsReserved: 'All rights reserved',
+    gstNumber: 'GST No: 07AABCG1234A1Z5'
   }
 }

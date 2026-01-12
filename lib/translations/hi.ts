@@ -237,5 +237,30 @@ export const hi = {
     subtotal: 'उप-योग:',
     tax: 'कर (18%):',
     total: 'कुल:'
+  },
+
+  // Footer
+  footer: {
+    companyName: 'ग्रीन गोल क्रॉप साइंस',
+    tagline: 'फसल सुरक्षा में आपका विश्वसनीय साझीदार',
+    quickLinks: 'त्वरित लिंक',
+    products: 'उत्पाद',
+    orders: 'मेरे ऑर्डर',
+    profile: 'मेरी प्रोफाइल',
+    support: 'सहायता',
+    contactUs: 'संपर्क करें',
+    aboutUs: 'हमारे बारे में',
+    privacyPolicy: 'गोपनीयता नीति',
+    termsConditions: 'नियम और शर्तें',
+    businessHours: 'व्यावसायिक समय',
+    mondayFriday: 'सोमवार - शुक्रवार: सुबह 9:00 - शाम 6:00',
+    saturday: 'शनिवार: सुबह 9:00 - दोपहर 2:00',
+    sunday: 'रविवार: बंद',
+    features: 'हमें क्यों चुनें',
+    qualityProducts: 'गुणवत्तापूर्ण उत्पाद',
+    fastDelivery: 'तेज़ डिलीवरी',
+    expertSupport: 'विशेषज्ञ सहायता',
+    allRightsReserved: 'सभी अधिकार सुरक्षित',
+    gstNumber: 'GST नं: 07AABCG1234A1Z5'
   }
 }

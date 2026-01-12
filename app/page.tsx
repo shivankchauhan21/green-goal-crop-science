@@ -10,6 +10,7 @@ import { LoginModal } from '@/components/LoginModal'
 import { OrderSuccess } from '@/components/OrderSuccess'
 import { UserProfile } from '@/components/UserProfile'
 import { OrderDrawer } from '@/components/OrderDrawer'
+import { Footer } from '@/components/Footer'
 import { products, Order } from '@/lib/data'
 import { useTranslation } from '@/lib/translations'
 import { useAppSelector, useAppDispatch } from '@/lib/store/hooks'
@@ -208,6 +209,8 @@ export default function HomePage() {
         isOpen={isOrderDrawerOpen}
         onClose={() => dispatch(setOrderDrawerOpen(false))}
       />
+
+      <Footer />
     </div>
   )
 }
