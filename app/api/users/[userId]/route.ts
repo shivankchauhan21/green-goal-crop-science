@@ -1,1 +1,187 @@
-// GET (details), PUT (update), DELETE
+import { NextRequest, NextResponse } from 'next/server'
+import { supabaseAdmin } from '@/lib/supabase/client'
+import { 
+  withAuth, 
+  validateRequest, 
+  errorResponse, 
+  successResponse, 
+  logRequest,
+  validators
+} from '@/lib/api/utils'
+
+export const dynamic = 'force-dynamic'
+
+const updateUserSchema = {
+  name: { required: false },
+  role: { required: false, enum: ['user', 'admin', 'superadmin'] },
+  zoneIds: { required: false }
+}
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { userId: string } }
+) {
+  try {
+    const authResult = await withAuth(request, ['admin', 'superadmin'])
+    if (!authResult.success) {
+      return errorResponse(authResult.error!, 401)
+    }
+
+    const { userId } = params
+    if (!validators.uuid(userId)) {
+      return errorResponse('Invalid user ID', 400)
+    }
+
+    const { data: user } = await supabaseAdmin
+      .from('users')
+      .select(`
+        id, phone, name, role, is_active, created_at,
+        user_zone_join(
+          zones(id, name)
+        )
+      `)
+      .eq('id', userId)
+      .single()
+
+    if (!user) {
+      return errorResponse('User not found', 404)
+    }
+
+    const userWithZones = {
+      ...user,
+      zones: user.user_zone_join?.map((uzj: any) => uzj.zones) || []
+    }
+
+    return successResponse({ user: userWithZones })
+  } catch (error) {
+    return errorResponse('Failed to get user', 500)
+  }
+}
+
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { userId: string } }
+) {
+  try {
+    logRequest(request, 'Update user')
+    
+    const authResult = await withAuth(request, ['admin', 'superadmin'])
+    if (!authResult.success) {
+      return errorResponse(authResult.error!, 401)
+    }
+
+    const { userId } = params
+    if (!validators.uuid(userId)) {
+      return errorResponse('Invalid user ID', 400)
+    }
+
+    const data = await request.json()
+    const validation = validateRequest(updateUserSchema)(data)
+    if (!validation.valid) {
+      return errorResponse(validation.errors.join(', '), 400)
+    }
+
+    const { name, role, zoneIds } = data
+    const admin = authResult.user!
+
+    // Check permissions
+    if (admin.role !== 'superadmin' && role && (role === 'admin' || role === 'superadmin')) {
+      return errorResponse('Insufficient permissions', 403)
+    }
+
+    // Update user basic info
+    const updateData: any = {}
+    if (name) updateData.name = name
+    if (role) updateData.role = role
+
+    if (Object.keys(updateData).length > 0) {
+      const { error: userError } = await supabaseAdmin
+        .from('users')
+        .update(updateData)
+        .eq('id', userId)
+
+      if (userError) {
+        return errorResponse('Failed to update user', 500)
+      }
+    }
+
+    // Update zones if provided
+    if (zoneIds !== undefined) {
+      // Remove existing zones
+      await supabaseAdmin
+        .from('user_zone_join')
+        .delete()
+        .eq('user_id', userId)
+
+      // Add new zones
+      if (zoneIds.length > 0) {
+        const zoneInserts = zoneIds.map((zoneId: string) => ({
+          user_id: userId,
+          zone_id: zoneId
+        }))
+
+        const { error: zoneError } = await supabaseAdmin
+          .from('user_zone_join')
+          .insert(zoneInserts)
+
+        if (zoneError) {
+          return errorResponse('Failed to update user zones', 500)
+        }
+      }
+    }
+
+    // Get updated user
+    const { data: updatedUser } = await supabaseAdmin
+      .from('users')
+      .select(`
+        id, phone, name, role, is_active,
+        user_zone_join(
+          zones(id, name)
+        )
+      `)
+      .eq('id', userId)
+      .single()
+
+    const userWithZones = {
+      ...updatedUser,
+      zones: updatedUser?.user_zone_join?.map((uzj: any) => uzj.zones) || []
+    }
+
+    return successResponse({ user: userWithZones }, 'User updated successfully')
+  } catch (error) {
+    return errorResponse('Failed to update user', 500)
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { userId: string } }
+) {
+  try {
+    logRequest(request, 'Delete user')
+    
+    const authResult = await withAuth(request, ['superadmin'])
+    if (!authResult.success) {
+      return errorResponse(authResult.error!, 401)
+    }
+
+    const { userId } = params
+    if (!validators.uuid(userId)) {
+      return errorResponse('Invalid user ID', 400)
+    }
+
+    // Soft delete - set is_active to false
+    const { error } = await supabaseAdmin
+      .from('users')
+      .update({ is_active: false })
+      .eq('id', userId)
+
+    if (error) {
+      return errorResponse('Failed to delete user', 500)
+    }
+
+    return successResponse(null, 'User deleted successfully')
+  } catch (error) {
+    return errorResponse('Failed to delete user', 500)
+  }
+}

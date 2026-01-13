@@ -7,7 +7,7 @@ import {
   errorResponse, 
   successResponse, 
   logRequest 
-} from '@/lib/api/middleware'
+} from '@/lib/api/utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       return errorResponse(validation.errors.join(', '), 400)
     }
 
-    const { phone, password, name, role, zone } = data
+    const { phone, password, name, role, zoneIds } = data
     const admin = authResult.user!
 
     // Check permissions
@@ -69,12 +69,24 @@ export async function POST(request: NextRequest) {
     const passwordHash = await bcrypt.hash(password, 12)
     const { data: user, error } = await supabaseAdmin
       .from('users')
-      .insert({ phone, name, password_hash: passwordHash, role, zone: zone || null })
-      .select('id, phone, name, role, zone')
+      .insert({ phone, name, password_hash: passwordHash, role })
+      .select('id, phone, name, role')
       .single()
 
     if (error) {
       return errorResponse('Failed to create user', 500)
+    }
+
+    // Add zones if provided
+    if (zoneIds && zoneIds.length > 0) {
+      const zoneInserts = zoneIds.map((zoneId: string) => ({
+        user_id: user.id,
+        zone_id: zoneId
+      }))
+
+      await supabaseAdmin
+        .from('user_zone_join')
+        .insert(zoneInserts)
     }
 
     return successResponse({ user }, `${role} created successfully`)

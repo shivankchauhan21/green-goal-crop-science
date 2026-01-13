@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import jwt from 'jsonwebtoken'
+import { jwtVerify } from 'jose'
 
-const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret'
+if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET is not set')
+}
+const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET)
 
 // Protected routes that require authentication
 const protectedRoutes = [
   '/api/users',
-  '/api/products',
   '/api/orders',
   '/api/admins',
   '/api/zones',
@@ -15,18 +17,31 @@ const protectedRoutes = [
   '/api/notifications'
 ]
 
-// Public routes that don't need authentication
-const publicRoutes = [
-  '/api/auth',
-  '/api/products' // GET only
-]
-
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const method = request.method
 
-  // Skip middleware for public routes
-  if (pathname === '/api/auth') {
+  // Handle /api/auth route specifically
+  if (pathname === '/api/auth' || pathname === '/api/auth/') {
+    // GET requests (user info) need authentication
+    if (method === 'GET') {
+      return await handleAuthProtectedRequest(request)
+    }
+    
+    // POST requests need to check the action
+    if (method === 'POST') {
+      return await handleAuthPostRequest(request)
+    }
+    
     return NextResponse.next()
+  }
+
+  // Handle /api/products - GET is public, others need auth
+  if (pathname.startsWith('/api/products')) {
+    if (method === 'GET') {
+      return NextResponse.next()
+    }
+    return await handleAuthProtectedRequest(request)
   }
 
   // Check if route needs authentication
@@ -36,7 +51,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  // Get token from header
+  return await handleAuthProtectedRequest(request)
+}
+
+async function handleAuthProtectedRequest(request: NextRequest) {
   const token = request.headers.get('authorization')?.replace('Bearer ', '')
   
   if (!token) {
@@ -47,14 +65,12 @@ export function middleware(request: NextRequest) {
   }
 
   try {
-    // Verify JWT token
-    const payload = jwt.verify(token, JWT_SECRET) as any
+    const { payload } = await jwtVerify(token, JWT_SECRET)
     
-    // Add user info to headers for API routes to use
     const requestHeaders = new Headers(request.headers)
-    requestHeaders.set('x-user-id', payload.userId)
-    requestHeaders.set('x-user-role', payload.role)
-    requestHeaders.set('x-user-phone', payload.phone)
+    requestHeaders.set('x-user-id', payload.userId as string)
+    requestHeaders.set('x-user-role', (payload.role as string) || '')
+    requestHeaders.set('x-user-phone', (payload.phone as string) || '')
 
     return NextResponse.next({
       request: {
@@ -65,6 +81,58 @@ export function middleware(request: NextRequest) {
     return NextResponse.json(
       { success: false, error: 'Invalid token' },
       { status: 401 }
+    )
+  }
+}
+
+async function handleAuthPostRequest(request: NextRequest) {
+  try {
+    // Clone request to read body without consuming it
+    const clonedRequest = request.clone()
+    const body = await clonedRequest.json()
+    const { action, refreshToken } = body
+    
+    // Public actions don't need token verification
+    if (action === 'register' || action === 'login') {
+      return NextResponse.next()
+    }
+    
+    // Refresh action needs refresh token verification
+    if (action === 'refresh' && refreshToken) {
+      try {
+        const { payload } = await jwtVerify(refreshToken, JWT_SECRET)
+        
+        if (payload.type !== 'refresh') {
+          return NextResponse.json(
+            { success: false, error: 'Invalid refresh token' },
+            { status: 401 }
+          )
+        }
+        
+        const requestHeaders = new Headers(request.headers)
+        requestHeaders.set('x-user-id', payload.userId as string)
+        
+        return NextResponse.next({
+          request: {
+            headers: requestHeaders,
+          },
+        })
+      } catch (error) {
+        return NextResponse.json(
+          { success: false, error: 'Invalid refresh token' },
+          { status: 401 }
+        )
+      }
+    }
+    
+    return NextResponse.json(
+      { success: false, error: 'Invalid action or missing token' },
+      { status: 400 }
+    )
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: 'Invalid request body' },
+      { status: 400 }
     )
   }
 }

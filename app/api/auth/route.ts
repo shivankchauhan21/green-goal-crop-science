@@ -126,12 +126,22 @@ export async function POST(request: NextRequest) {
 
         const { data: user } = await supabaseAdmin
           .from('users')
-          .select('id, phone, name, role, is_active')
+          .select(`
+            id, phone, name, role, is_active,
+            user_zone_join(
+              zones(id, name)
+            )
+          `)
           .eq('id', userId)
           .single()
 
         if (!user || !user.is_active) {
           return errorResponse('User not found or inactive', 404)
+        }
+
+        const userWithZones = {
+          ...user,
+          zones: user.user_zone_join?.map((uzj: any) => uzj.zones) || []
         }
 
         const newAccessToken = generateToken({
@@ -160,7 +170,12 @@ export async function GET(request: NextRequest) {
 
     const { data: user } = await supabaseAdmin
       .from('users')
-      .select('id, phone, name, role, zone, is_active')
+      .select(`
+        id, phone, name, role, is_active,
+        user_zone_join(
+          zones(id, name)
+        )
+      `)
       .eq('id', userId)
       .single()
 
@@ -168,7 +183,12 @@ export async function GET(request: NextRequest) {
       return errorResponse('User not found or inactive', 404)
     }
 
-    return successResponse({ user })
+    const userWithZones = {
+      ...user,
+      zones: user.user_zone_join?.map((uzj: any) => uzj.zones) || []
+    }
+
+    return successResponse({ user: userWithZones })
   } catch (error) {
     return errorResponse('Failed to get user info', 500)
   }

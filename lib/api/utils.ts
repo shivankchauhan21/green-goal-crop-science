@@ -2,16 +2,20 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/client'
 import jwt from 'jsonwebtoken'
 
-const IS_DEV = process.env.NODE_ENV === 'development'
 const JWT_SECRET = process.env.JWT_SECRET!
+const IS_DEV = process.env.NODE_ENV === 'development'
 
 export interface AuthUser {
   id: string
   phone: string
   name: string
   role: 'user' | 'admin' | 'superadmin'
-  zone?: string
+  zones?: { id: string; name: string }[]
   is_active: boolean
+}
+
+export interface ApiRequest extends NextRequest {
+  user?: AuthUser
 }
 
 // JWT utilities
@@ -30,24 +34,69 @@ export function verifyToken(token: string): any {
 // Get authenticated user from middleware headers
 export async function getAuthUser(request: NextRequest): Promise<AuthUser | null> {
   const userId = request.headers.get('x-user-id')
-  const userRole = request.headers.get('x-user-role')
-  
-  if (!userId || !userRole) {
-    return null
-  }
+  if (!userId) return null
 
   const { data: user } = await supabaseAdmin
     .from('users')
-    .select('id, phone, name, role, zone, is_active')
+    .select(`
+      id, phone, name, role, is_active,
+      user_zone_join(
+        zones(id, name)
+      )
+    `)
     .eq('id', userId)
     .single()
 
-  return user
+  if (!user) return null
+
+  return {
+    ...user,
+    zones: user.user_zone_join?.map((uzj: any) => uzj.zones) || []
+  }
 }
 
-// Role-based access control
-export function requireRole(userRole: string, requiredRoles: string[]): boolean {
-  return requiredRoles.includes(userRole)
+// Authentication middleware for API routes
+export async function withAuth(
+  request: ApiRequest,
+  requiredRoles?: ('user' | 'admin' | 'superadmin')[]
+): Promise<{ success: boolean; error?: string; user?: AuthUser }> {
+  try {
+    const userId = request.headers.get('x-user-id')
+    
+    if (!userId) {
+      return { success: false, error: 'Authentication required' }
+    }
+
+    const { data: user } = await supabaseAdmin
+      .from('users')
+      .select(`
+        id, phone, name, role, is_active,
+        user_zone_join(
+          zones(id, name)
+        )
+      `)
+      .eq('id', userId)
+      .single()
+
+    if (!user || !user.is_active) {
+      return { success: false, error: 'User not found or inactive' }
+    }
+
+    const userWithZones = {
+      ...user,
+      zones: user.user_zone_join?.map((uzj: any) => uzj.zones) || []
+    }
+
+    if (requiredRoles && !requiredRoles.includes(user.role)) {
+      return { success: false, error: 'Insufficient permissions' }
+    }
+
+    request.user = userWithZones
+    return { success: true, user: userWithZones }
+  } catch (error) {
+    if (IS_DEV) console.error('Auth middleware error:', error)
+    return { success: false, error: 'Authentication failed' }
+  }
 }
 
 // Rate limiting
@@ -72,9 +121,7 @@ export function checkRateLimit(
     return true
   }
 
-  if (record.count >= maxRequests) {
-    return false
-  }
+  if (record.count >= maxRequests) return false
 
   record.count++
   return true
@@ -107,6 +154,10 @@ export function validateRequest(schema: Record<string, any>) {
 
       if (value && rules.type === 'password' && !validators.password(value)) {
         errors.push(`${field} must be at least 6 characters`)
+      }
+
+      if (value && rules.type === 'uuid' && !validators.uuid(value)) {
+        errors.push(`${field} must be valid UUID`)
       }
 
       if (value && rules.enum && !rules.enum.includes(value)) {

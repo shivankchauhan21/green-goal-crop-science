@@ -6,7 +6,7 @@ import {
   errorResponse, 
   successResponse, 
   logRequest 
-} from '@/lib/api/middleware'
+} from '@/lib/api/utils'
 
 export const dynamic = 'force-dynamic'
 

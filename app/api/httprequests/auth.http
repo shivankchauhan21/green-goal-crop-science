@@ -1,8 +1,10 @@
-### Authentication API Tests (Username/Password)
-### Base URL: http://localhost:3000
+### Authentication API Tests
+@baseUrl = http://localhost:3000
+@accessToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI0YzU1OThhYi1kOWJkLTRhZjQtYmYxZi01NWZlN2ZkNGNhOWIiLCJwaG9uZSI6Iis5MTcwMzcwMDgzODQiLCJyb2xlIjoidXNlciIsImlhdCI6MTc2ODMyNDIxMiwiZXhwIjoxNzY4OTI5MDEyfQ.M2aml6sQ8fV8vtjlOOGHVMQSCU68iv-Ds_S8kJcWAuI
+@refreshToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI0YzU1OThhYi1kOWJkLTRhZjQtYmYxZi01NWZlN2ZkNGNhOWIiLCJ0eXBlIjoicmVmcmVzaCIsImlhdCI6MTc2ODI5MDUwMCwiZXhwIjoxNzcwODgyNTAwfQ.DtATKbNyTobd9b4n29TK2C98q78Mu6eK6rrjWgOGJTo
 
 ### 1. Register New User
-POST http://localhost:3000/api/auth
+POST {{baseUrl}}/api/auth
 Content-Type: application/json
 
 {
@@ -13,7 +15,7 @@ Content-Type: application/json
 }
 
 ### 2. Login with Phone & Password
-POST http://localhost:3000/api/auth
+POST {{baseUrl}}/api/auth
 Content-Type: application/json
 
 {
@@ -22,23 +24,21 @@ Content-Type: application/json
   "password": "password123"
 }
 
+### 3. Get Current User Info
+GET {{baseUrl}}/api/auth
+Authorization: Bearer {{accessToken}}
+
 ### 4. Refresh Access Token
-POST http://localhost:3000/api/auth
+POST {{baseUrl}}/api/auth
 Content-Type: application/json
 
 {
   "action": "refresh",
-  "refreshToken": "YOUR_REFRESH_TOKEN_HERE"
+  "refreshToken": "{{refreshToken}}"
 }
 
-### 5. Get Current User Info (Use access token from login response)
-GET http://localhost:3000/api/auth
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI3MzdiNDIwZC1jY2QzLTQ1NzYtYmMyYS1mNWZjODJkOTg2NTgiLCJwaG9uZSI6Iis5MTcwMzcwMDgzODQiLCJyb2xlIjoidXNlciIsImlhdCI6MTc2ODI0OTU4MiwiZXhwIjoxNzY4ODU0MzgyfQ.apL6wpdid8YfeKfrqd6Jc3zgCvAUh5gZPwaVZxnAqJk
-
-### 4. Test with Existing Users (Need to add passwords first)
-
-### 4a. Register Superadmin
-POST http://localhost:3000/api/auth
+### 5. Register Superadmin
+POST {{baseUrl}}/api/auth
 Content-Type: application/json
 
 {
@@ -48,8 +48,8 @@ Content-Type: application/json
   "password": "admin123"
 }
 
-### 4b. Login Superadmin
-POST http://localhost:3000/api/auth
+### 6. Login Superadmin
+POST {{baseUrl}}/api/auth
 Content-Type: application/json
 
 {
@@ -58,17 +58,17 @@ Content-Type: application/json
   "password": "admin123"
 }
 
+### 7. Test Invalid Token
+GET {{baseUrl}}/api/auth
+Authorization: Bearer invalid_token_here
+
+### 8. Test Missing Token
+GET {{baseUrl}}/api/auth
+
 ###
 
-# Authentication Flow:
-# 1. Register: phone + name + password
-# 2. Login: phone + password
-# 3. Get JWT token for API access
-# 4. Use token in Authorization header
-
-# Security Features:
-# - bcrypt password hashing (12 rounds)
-# - Rate limiting (5 attempts per 5 minutes)
-# - Phone format validation
-# - Password minimum 6 characters
-# - JWT tokens with 7-day expiry
+# How to use this file:
+# 1. Run request #2 (Login) to get tokens
+# 2. Copy accessToken from response and paste after @accessToken = 
+# 3. Copy refreshToken from response and paste after @refreshToken = 
+# 4. Now requests #3 and #4 will use the variables automatically
