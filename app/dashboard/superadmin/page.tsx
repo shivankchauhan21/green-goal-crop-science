@@ -8,19 +8,19 @@ import { OrderTable } from '@/components/OrderTable'
 import { OrderDrawer } from '@/components/OrderDrawer'
 import { ShoppingCart, Clock, DollarSign, Users } from 'lucide-react'
 import { orders, Order } from '@/lib/data'
-import { checkAuth } from '@/lib/auth'
+import { useAppSelector } from '@/lib/store/hooks'
 
 export default function SuperadminDashboard() {
   const router = useRouter()
+  const { isAuthenticated, userRole } = useAppSelector(state => state.auth)
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
 
   useEffect(() => {
-    const { isAuthenticated, userRole } = checkAuth()
     if (!isAuthenticated || userRole !== 'superadmin') {
-      router.push('/')
+      router.push('/auth')
     }
-  }, [])
+  }, [isAuthenticated, userRole, router])
 
   const handleViewOrder = (order: Order) => {
     setSelectedOrder(order)

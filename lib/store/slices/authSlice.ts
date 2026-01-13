@@ -5,6 +5,7 @@ export interface AuthState {
   userRole: 'user' | 'admin' | 'superadmin' | null
   userPhone: string | null
   userName: string | null
+  accessToken: string | null
 }
 
 const initialState: AuthState = {
@@ -12,17 +13,19 @@ const initialState: AuthState = {
   userRole: null,
   userPhone: null,
   userName: null,
+  accessToken: null,
 }
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    login: (state, action: PayloadAction<{ userRole: string; userPhone: string; userName?: string }>) => {
+    login: (state, action: PayloadAction<{ userRole: string; userPhone: string; userName?: string; accessToken?: string }>) => {
       state.isAuthenticated = true
       state.userRole = action.payload.userRole as AuthState['userRole']
       state.userPhone = action.payload.userPhone
       state.userName = action.payload.userName || null
+      state.accessToken = action.payload.accessToken || null
       
       // Persist to localStorage and cookies
       if (typeof window !== 'undefined') {
@@ -42,9 +45,12 @@ const authSlice = createSlice({
       state.userRole = null
       state.userPhone = null
       state.userName = null
+      state.accessToken = null
       
       // Clear localStorage and cookies
       if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken')
+        localStorage.removeItem('refreshToken')
         localStorage.removeItem('userRole')
         localStorage.removeItem('userPhone')
         localStorage.removeItem('userName')
@@ -56,15 +62,17 @@ const authSlice = createSlice({
     },
     initializeAuth: (state) => {
       if (typeof window !== 'undefined') {
+        const accessToken = localStorage.getItem('accessToken')
         const userRole = localStorage.getItem('userRole')
         const userPhone = localStorage.getItem('userPhone')
         const userName = localStorage.getItem('userName')
         
-        if (userRole && userPhone) {
+        if (accessToken && userRole && userPhone) {
           state.isAuthenticated = true
           state.userRole = userRole as AuthState['userRole']
           state.userPhone = userPhone
           state.userName = userName
+          state.accessToken = accessToken
           
           // Ensure cookies are set for middleware
           document.cookie = `userRole=${userRole}; path=/`
@@ -72,8 +80,14 @@ const authSlice = createSlice({
         }
       }
     },
+    updateToken: (state, action: PayloadAction<string>) => {
+      state.accessToken = action.payload
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('accessToken', action.payload)
+      }
+    },
   },
 })
 
-export const { login, logout, initializeAuth } = authSlice.actions
+export const { login, logout, initializeAuth, updateToken } = authSlice.actions
 export default authSlice.reducer

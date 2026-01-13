@@ -2,52 +2,94 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Phone } from 'lucide-react'
+import { Phone, Lock, User, Eye, EyeOff } from 'lucide-react'
 import { useAppDispatch } from '@/lib/store/hooks'
 import { login } from '@/lib/store/slices/authSlice'
 import { useTranslation } from '@/lib/translations'
 
-export default function LoginPage() {
+export default function AuthPage() {
   const { t } = useTranslation()
+  const [isLogin, setIsLogin] = useState(true)
   const [phone, setPhone] = useState('')
-  const [showOtp, setShowOtp] = useState(false)
-  const [otp, setOtp] = useState('')
+  const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const router = useRouter()
   const dispatch = useAppDispatch()
 
   const labels = {
     title: t.auth.title,
     subtitle: t.auth.subtitle,
-    loginWithMobile: t.auth.loginWithMobile,
-    mobileNumber: t.auth.mobileNumber,
-    enterMobile: t.auth.enterMobile,
-    sendOtp: t.auth.sendOtp,
-    enterOtp: t.auth.enterOtp,
-    otpSentTo: t.auth.otpSentTo,
-    enterOtpPlaceholder: t.auth.enterOtpPlaceholder,
-    verifyOtp: t.auth.verifyOtp,
-    changeNumber: t.auth.changeNumber,
-    demoCredentials: t.auth.demoCredentials
+    login: t.auth.login,
+    register: 'Register',
+    name: 'Name',
+    enterName: 'Enter your name',
+    phoneNumber: t.auth.phoneNumber,
+    enterPhone: t.auth.enterPhone,
+    password: 'Password',
+    enterPassword: 'Enter password',
+    loginAccount: 'Login to your account',
+    createAccount: 'Create new account',
+    alreadyHaveAccount: 'Already have an account?',
+    dontHaveAccount: "Don't have an account?",
+    signUp: 'Sign up'
   }
 
-  const handleSendOtp = () => {
-    if (phone.length === 10) {
-      setShowOtp(true)
-    }
-  }
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
 
-  const handleVerifyOtp = () => {
-    if (otp === '1234') {
-      // Mock role assignment based on phone number
-      const role = phone.endsWith('0') ? 'superadmin' : phone.endsWith('1') ? 'admin' : 'user'
-      
-      dispatch(login({ 
-        userRole: role, 
-        userPhone: phone,
-        userName: `User ${phone.slice(-4)}` // Mock username
-      }))
-      
-      router.push('/dashboard')
+    try {
+      const response = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: isLogin ? 'login' : 'register',
+          phone: `+91${phone}`,
+          password,
+          ...(isLogin ? {} : { name })
+        })
+      })
+
+      const data = await response.json()
+
+      if (!data.success) {
+        setError(data.error)
+        return
+      }
+
+      if (isLogin) {
+        // Store tokens
+        localStorage.setItem('accessToken', data.data.accessToken)
+        localStorage.setItem('refreshToken', data.data.refreshToken)
+        
+        dispatch(login({
+          userRole: data.data.user.role,
+          userPhone: data.data.user.phone,
+          userName: data.data.user.name
+        }))
+        
+        // Redirect based on role
+        if (data.data.user.role === 'user') {
+          router.push('/')
+        } else if (data.data.user.role === 'admin') {
+          router.push('/dashboard/admin')
+        } else if (data.data.user.role === 'superadmin') {
+          router.push('/dashboard/superadmin')
+        }
+      } else {
+        // Registration successful, switch to login
+        setIsLogin(true)
+        setError('')
+        alert('Registration successful! Please login.')
+      }
+    } catch (error) {
+      setError('Something went wrong. Please try again.')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -60,74 +102,106 @@ export default function LoginPage() {
         </div>
 
         <div className="card">
-          {!showOtp ? (
-            <>
-              <h2 className="text-xl font-semibold mb-6">{labels.loginWithMobile}</h2>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {labels.mobileNumber}
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder={labels.enterMobile}
-                      className="input-field pl-10"
-                      maxLength={10}
-                    />
-                  </div>
-                </div>
-                <button
-                  onClick={handleSendOtp}
-                  disabled={phone.length !== 10}
-                  className="btn-primary w-full disabled:opacity-50"
-                >
-                  {labels.sendOtp}
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <h2 className="text-xl font-semibold mb-6">{labels.enterOtp}</h2>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {labels.otpSentTo} +91 {phone}
-                  </label>
+          <h2 className="text-xl font-semibold mb-6">
+            {isLogin ? labels.loginAccount : labels.createAccount}
+          </h2>
+          
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {!isLogin && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  {labels.name}
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
                   <input
                     type="text"
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    placeholder={labels.enterOtpPlaceholder}
-                    className="input-field text-center text-2xl tracking-widest"
-                    maxLength={4}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={labels.enterName}
+                    className="input-field pl-10"
+                    required
                   />
                 </div>
+              </div>
+            )}
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                {labels.phoneNumber}
+              </label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+                <div className="absolute left-10 top-2.5 text-gray-500">+91</div>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                  placeholder="9876543210"
+                  className="input-field pl-20"
+                  maxLength={10}
+                  required
+                />
+              </div>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                {labels.password}
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={labels.enterPassword}
+                  className="input-field pl-10 pr-10"
+                  required
+                  minLength={6}
+                />
                 <button
-                  onClick={handleVerifyOtp}
-                  disabled={otp.length !== 4}
-                  className="btn-primary w-full disabled:opacity-50"
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
                 >
-                  {labels.verifyOtp}
-                </button>
-                <button
-                  onClick={() => setShowOtp(false)}
-                  className="btn-secondary w-full"
-                >
-                  {labels.changeNumber}
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
               </div>
-            </>
-          )}
-        </div>
-
-        <div className="mt-6 text-center text-sm text-gray-500">
-          <p>{labels.demoCredentials}:</p>
-          <p>Superadmin: 0000000000 | Admin: 1111111111 | User: 2222222222</p>
-          <p>OTP: 1234</p>
+            </div>
+            
+            <button
+              type="submit"
+              disabled={loading || phone.length !== 10 || password.length < 6 || (!isLogin && !name.trim())}
+              className="btn-primary w-full disabled:opacity-50"
+            >
+              {loading ? 'Please wait...' : (isLogin ? labels.login : labels.register)}
+            </button>
+          </form>
+          
+          <div className="mt-6 text-center">
+            <p className="text-sm text-gray-600">
+              {isLogin ? labels.dontHaveAccount : labels.alreadyHaveAccount}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLogin(!isLogin)
+                  setError('')
+                  setPassword('')
+                  setName('')
+                }}
+                className="ml-1 text-green-600 hover:text-green-500 font-medium"
+              >
+                {isLogin ? labels.signUp : labels.login}
+              </button>
+            </p>
+          </div>
         </div>
       </div>
     </div>

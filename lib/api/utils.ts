@@ -9,6 +9,7 @@ export interface AuthUser {
   id: string
   phone: string
   name: string
+  email?: string
   role: 'user' | 'admin' | 'superadmin'
   zones?: { id: string; name: string }[]
   is_active: boolean
@@ -39,7 +40,7 @@ export async function getAuthUser(request: NextRequest): Promise<AuthUser | null
   const { data: user } = await supabaseAdmin
     .from('users')
     .select(`
-      id, phone, name, role, is_active,
+      id, phone, name, email, role, is_active,
       user_zone_join(
         zones(id, name)
       )
@@ -129,7 +130,14 @@ export function checkRateLimit(
 
 // Validation utilities
 export const validators = {
-  phone: (phone: string): boolean => /^\+[1-9]\d{9,14}$/.test(phone),
+  phone: (phone: string): boolean => {
+    // Handle both +91XXXXXXXXXX and XXXXXXXXXX formats
+    const cleanPhone = phone.replace(/\D/g, '')
+    if (phone.startsWith('+91')) {
+      return cleanPhone.length === 12 && cleanPhone.startsWith('91')
+    }
+    return cleanPhone.length === 10
+  },
   password: (password: string): boolean => password.length >= 6,
   required: (value: any): boolean => value !== undefined && value !== null && value !== '',
   uuid: (id: string): boolean => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)

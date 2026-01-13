@@ -22,7 +22,7 @@ export default function DashboardPage() {
         router.push('/dashboard/admin')
         break
       case 'user':
-        router.push('/dashboard/user')
+        router.push('/')
         break
       default:
         router.push('/auth')

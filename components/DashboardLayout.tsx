@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LogOut, Menu, X, ShoppingCart, User } from 'lucide-react'
+import { useAppDispatch, useAppSelector } from '@/lib/store/hooks'
+import { logout } from '@/lib/store/slices/authSlice'
 
 interface DashboardLayoutProps {
   children: React.ReactNode
@@ -23,22 +25,19 @@ export function DashboardLayout({
   showProfile = false,
   onProfileClick
 }: DashboardLayoutProps) {
-  const [userRole, setUserRole] = useState<string>('')
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const router = useRouter()
+  const dispatch = useAppDispatch()
+  const { isAuthenticated, userRole } = useAppSelector(state => state.auth)
 
   useEffect(() => {
-    const role = localStorage.getItem('userRole')
-    if (!role) {
+    if (!isAuthenticated) {
       router.push('/auth')
-    } else {
-      setUserRole(role)
     }
-  }, [router])
+  }, [isAuthenticated, router])
 
   const handleLogout = () => {
-    localStorage.removeItem('userRole')
-    localStorage.removeItem('userPhone')
+    dispatch(logout())
     router.push('/auth')
   }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { X, Phone, Lock, Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from '@/lib/translations'
 import { useAppDispatch } from '@/lib/store/hooks'
 import { login } from '@/lib/store/slices/authSlice'
@@ -16,62 +16,76 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
   const [phone, setPhone] = useState('')
-  const [otp, setOtp] = useState('')
-  const [step, setStep] = useState<'phone' | 'otp'>('phone')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const labels = {
     loginRequired: t.auth.loginRequired,
     loginToContinue: t.auth.loginToContinue,
     phoneNumber: t.auth.phoneNumber,
     enterPhone: t.auth.enterPhone,
-    sendOtp: t.auth.sendOtp,
-    enterOtp: t.auth.enterOtp,
-    otpSentTo: t.auth.otpSentTo,
-    verify: t.auth.verify,
-    resendOtp: t.auth.resendOtp,
+    password: 'Password',
+    enterPassword: 'Enter password',
+    login: t.auth.login,
     cancel: t.common.cancel
   }
 
-  const handleSendOtp = async () => {
-    if (phone.length !== 10) return
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (phone.length !== 10 || password.length < 6) return
     
     setIsLoading(true)
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    setStep('otp')
-    setIsLoading(false)
-  }
+    setError('')
+    
+    try {
+      const response = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'login',
+          phone: `+91${phone}`,
+          password
+        })
+      })
 
-  const handleVerifyOtp = async () => {
-    if (otp !== '1234') return
-    
-    setIsLoading(true)
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    // Determine role based on phone number
-    let userRole = 'user'
-    if (phone === '0000000000') userRole = 'superadmin'
-    else if (phone === '1111111111') userRole = 'admin'
-    else if (phone === '2222222222') userRole = 'user'
-    
-    // Dispatch login action to Redux store
-    dispatch(login({ 
-      userRole, 
-      userPhone: phone,
-      userName: `User ${phone.slice(-4)}` // Mock username
-    }))
-    
-    setIsLoading(false)
-    onLoginSuccess(userRole)
-    handleClose()
+      const data = await response.json()
+
+      if (!data.success) {
+        setError(data.error)
+        return
+      }
+
+      // Store tokens
+      localStorage.setItem('accessToken', data.data.accessToken)
+      localStorage.setItem('refreshToken', data.data.refreshToken)
+      
+      dispatch(login({
+        userRole: data.data.user.role,
+        userPhone: data.data.user.phone,
+        userName: data.data.user.name,
+        accessToken: data.data.accessToken
+      }))
+      
+      if (data.data.user.role === 'user') {
+        onLoginSuccess(data.data.user.role)
+      } else {
+        onLoginSuccess(data.data.user.role)
+      }
+      handleClose()
+    } catch (error) {
+      setError('Something went wrong. Please try again.')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleClose = () => {
     setPhone('')
-    setOtp('')
-    setStep('phone')
+    setPassword('')
+    setError('')
+    setShowPassword(false)
     onClose()
   }
 
@@ -89,77 +103,74 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
 
         <p className="text-gray-600 mb-6">{labels.loginToContinue}</p>
 
-        {step === 'phone' ? (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                {labels.phoneNumber}
-              </label>
+        {error && (
+          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              {labels.phoneNumber}
+            </label>
+            <div className="relative">
+              <Phone className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+              <div className="absolute left-10 top-2.5 text-gray-500">+91</div>
               <input
                 type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                placeholder={labels.enterPhone}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                placeholder="9876543210"
+                className="w-full pl-20 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                maxLength={10}
+                required
               />
             </div>
-            <div className="flex space-x-3">
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              {labels.password}
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={labels.enterPassword}
+                className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                required
+                minLength={6}
+              />
               <button
-                onClick={handleClose}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
               >
-                {labels.cancel}
-              </button>
-              <button
-                onClick={handleSendOtp}
-                disabled={phone.length !== 10 || isLoading}
-                className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isLoading ? '...' : labels.sendOtp}
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
             </div>
           </div>
-        ) : (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                {labels.enterOtp}
-              </label>
-              <p className="text-sm text-gray-600 mb-2">
-                {labels.otpSentTo} +91 {phone}
-              </p>
-              <input
-                type="text"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                placeholder="1234"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent text-center text-lg tracking-widest"
-                maxLength={4}
-              />
-            </div>
-            <div className="flex space-x-3">
-              <button
-                onClick={() => setStep('phone')}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
-              >
-                Back
-              </button>
-              <button
-                onClick={handleVerifyOtp}
-                disabled={otp.length !== 4 || isLoading}
-                className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isLoading ? '...' : labels.verify}
-              </button>
-            </div>
+          
+          <div className="flex space-x-3">
             <button
-              onClick={() => setStep('phone')}
-              className="w-full text-sm text-primary-600 hover:text-primary-700"
+              type="button"
+              onClick={handleClose}
+              className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
             >
-              {labels.resendOtp}
+              {labels.cancel}
+            </button>
+            <button
+              type="submit"
+              disabled={phone.length !== 10 || password.length < 6 || isLoading}
+              className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? 'Please wait...' : labels.login}
             </button>
           </div>
-        )}
+        </form>
       </div>
     </div>
   )

@@ -20,7 +20,7 @@ Content-Type: application/json
 
 {
   "action": "login",
-  "phone": "+917037008384",
+  "phone": "+910000000000",
   "password": "password123"
 }
 

@@ -10,10 +10,11 @@ import { OrderTable } from '@/components/OrderTable'
 import { OrderDrawer } from '@/components/OrderDrawer'
 import { Plus, Users, MapPin } from 'lucide-react'
 import { orders, users, products, Order, CartItem } from '@/lib/data'
-import { checkAuth } from '@/lib/auth'
+import { useAppSelector } from '@/lib/store/hooks'
 
 export default function AdminDashboard() {
   const router = useRouter()
+  const { isAuthenticated, userRole } = useAppSelector(state => state.auth)
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const [showCreateUser, setShowCreateUser] = useState(false)
@@ -24,11 +25,10 @@ export default function AdminDashboard() {
   const [lastOrderId, setLastOrderId] = useState<string>('')
 
   useEffect(() => {
-    const { isAuthenticated, userRole } = checkAuth()
     if (!isAuthenticated || userRole !== 'admin') {
-      router.push('/')
+      router.push('/auth')
     }
-  }, [])
+  }, [isAuthenticated, userRole, router])
 
   // Filter data for current admin (mock: Amit Kumar)
   const adminOrders = orders.filter(order => order.adminName === 'Amit Kumar')

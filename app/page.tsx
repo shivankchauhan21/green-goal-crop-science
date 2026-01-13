@@ -77,17 +77,12 @@ export default function HomePage() {
   const handleLoginSuccess = (userRole: string) => {
     dispatch(setLoginModalOpen(false))
     
-    switch(userRole) {
-      case 'superadmin':
-        router.push('/dashboard/superadmin')
-        break
-      case 'admin':
-        router.push('/dashboard/admin')
-        break
-      case 'user':
-      default:
-        break
+    if (userRole === 'admin') {
+      router.push('/dashboard/admin')
+    } else if (userRole === 'superadmin') {
+      router.push('/dashboard/superadmin')
     }
+    // Users stay on current page (home)
   }
 
   const handleLogout = () => {
@@ -99,7 +94,7 @@ export default function HomePage() {
       dispatch(setLoginModalOpen(true))
       return
     }
-    dispatch(setProfileOpen(true))
+    router.push('/profile')
   }
 
   const handleOrdersClick = () => {
@@ -107,7 +102,7 @@ export default function HomePage() {
       dispatch(setLoginModalOpen(true))
       return
     }
-    dispatch(setProfileOpen(true))
+    router.push('/orders')
   }
 
   const handleViewOrder = (order: Order) => {

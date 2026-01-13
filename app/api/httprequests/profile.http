@@ -1,0 +1,56 @@
+### User Profile API Tests
+@baseUrl = http://localhost:3000
+@accessToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMjAiLCJwaG9uZSI6Iis5MTAwMDAwMDAwMDAiLCJyb2xlIjoidXNlciIsImlhdCI6MTc2ODMyODM0NiwiZXhwIjoxNzY4OTMzMTQ2fQ.UhxFedyMvfM4rb7PodRFvIbCbFYlYIXBsemtR7su0ms
+
+### 1. Get User Profile
+GET {{baseUrl}}/api/users/profile
+Authorization: Bearer {{accessToken}}
+
+### 2. Update User Profile (Basic Info)
+PUT {{baseUrl}}/api/users/profile
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "John Doe Updated",
+  "email": "john.updated@example.com"
+}
+
+### 3. Update User Profile (With Address)
+PUT {{baseUrl}}/api/users/profile
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "address": {
+    "street": "123 Main Street, Sector 15",
+    "city": "Delhi",
+    "state": "Delhi",
+    "pincode": "110001",
+    "landmark": "Near Metro Station"
+  }
+}
+
+### 4. Update Only Address
+PUT {{baseUrl}}/api/users/profile
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "address": {
+    "street": "456 New Street, Block A",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "pincode": "400001",
+    "landmark": "Near Shopping Mall"
+  }
+}
+
+###
+
+# How to use:
+# 1. Login via auth API to get access token
+# 2. Paste token after @accessToken = 
+# 3. Test profile endpoints
