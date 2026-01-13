@@ -9,7 +9,7 @@ import { OrderSuccess } from '@/components/OrderSuccess'
 import { OrderTable } from '@/components/OrderTable'
 import { OrderDrawer } from '@/components/OrderDrawer'
 import { Plus, Users, MapPin } from 'lucide-react'
-import { orders, users, products, Order, CartItem } from '@/lib/data'
+import { orders, users, Order, CartItem } from '@/lib/data'
 import { useAppSelector } from '@/lib/store/hooks'
 
 export default function AdminDashboard() {
@@ -102,7 +102,6 @@ export default function AdminDashboard() {
         </div>
 
         <ProductCatalog
-          products={products}
           cart={cart}
           onAddToCart={handleAddToCart}
           onUpdateQuantity={handleUpdateQuantity}

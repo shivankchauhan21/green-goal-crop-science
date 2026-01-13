@@ -3,7 +3,6 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 export interface UIState {
   isCartOpen: boolean
   isLoginModalOpen: boolean
-  isProfileOpen: boolean
   isOrderDrawerOpen: boolean
   showOrderSuccess: boolean
   lastOrderId: string
@@ -15,7 +14,6 @@ export interface UIState {
 const initialState: UIState = {
   isCartOpen: false,
   isLoginModalOpen: false,
-  isProfileOpen: false,
   isOrderDrawerOpen: false,
   showOrderSuccess: false,
   lastOrderId: '',
@@ -33,9 +31,6 @@ const uiSlice = createSlice({
     },
     setLoginModalOpen: (state, action: PayloadAction<boolean>) => {
       state.isLoginModalOpen = action.payload
-    },
-    setProfileOpen: (state, action: PayloadAction<boolean>) => {
-      state.isProfileOpen = action.payload
     },
     setOrderDrawerOpen: (state, action: PayloadAction<boolean>) => {
       state.isOrderDrawerOpen = action.payload
@@ -61,7 +56,6 @@ const uiSlice = createSlice({
 export const {
   setCartOpen,
   setLoginModalOpen,
-  setProfileOpen,
   setOrderDrawerOpen,
   setShowOrderSuccess,
   setLoading,

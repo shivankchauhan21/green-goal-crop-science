@@ -8,13 +8,43 @@ export interface AuthState {
   accessToken: string | null
 }
 
-const initialState: AuthState = {
-  isAuthenticated: false,
-  userRole: null,
-  userPhone: null,
-  userName: null,
-  accessToken: null,
+// Initialize state from localStorage if available
+const getInitialState = (): AuthState => {
+  if (typeof window === 'undefined') {
+    return {
+      isAuthenticated: false,
+      userRole: null,
+      userPhone: null,
+      userName: null,
+      accessToken: null,
+    }
+  }
+  
+  const accessToken = localStorage.getItem('accessToken')
+  const userRole = localStorage.getItem('userRole')
+  const userPhone = localStorage.getItem('userPhone')
+  const userName = localStorage.getItem('userName')
+  
+  if (accessToken && userRole && userPhone) {
+    return {
+      isAuthenticated: true,
+      userRole: userRole as AuthState['userRole'],
+      userPhone,
+      userName,
+      accessToken,
+    }
+  }
+  
+  return {
+    isAuthenticated: false,
+    userRole: null,
+    userPhone: null,
+    userName: null,
+    accessToken: null,
+  }
 }
+
+const initialState: AuthState = getInitialState()
 
 const authSlice = createSlice({
   name: 'auth',
@@ -61,23 +91,11 @@ const authSlice = createSlice({
       }
     },
     initializeAuth: (state) => {
-      if (typeof window !== 'undefined') {
-        const accessToken = localStorage.getItem('accessToken')
-        const userRole = localStorage.getItem('userRole')
-        const userPhone = localStorage.getItem('userPhone')
-        const userName = localStorage.getItem('userName')
-        
-        if (accessToken && userRole && userPhone) {
-          state.isAuthenticated = true
-          state.userRole = userRole as AuthState['userRole']
-          state.userPhone = userPhone
-          state.userName = userName
-          state.accessToken = accessToken
-          
-          // Ensure cookies are set for middleware
-          document.cookie = `userRole=${userRole}; path=/`
-          document.cookie = `userPhone=${userPhone}; path=/`
-        }
+      // This action is now mainly for setting cookies after SSR
+      if (typeof window !== 'undefined' && state.isAuthenticated) {
+        // Ensure cookies are set for middleware
+        document.cookie = `userRole=${state.userRole}; path=/`
+        document.cookie = `userPhone=${state.userPhone}; path=/`
       }
     },
     updateToken: (state, action: PayloadAction<string>) => {

@@ -1,26 +1,47 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/client'
 import { 
-  getAuthUser, 
-  requireRole, 
+  withAuth, 
+  validateRequest, 
   errorResponse, 
   successResponse, 
-  logRequest 
+  logRequest,
+  validators
 } from '@/lib/api/utils'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(request: NextRequest, { params }: { params: { productId: string } }) {
+const updateProductSchema = {
+  name: { required: false },
+  categoryId: { required: false, type: 'uuid' },
+  price: { required: false },
+  unit: { required: false },
+  description: { required: false },
+  stock: { required: false },
+  sku: { required: false },
+  isActive: { required: false }
+}
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { productId: string } }
+) {
   try {
+    const { productId } = params
+    if (!validators.uuid(productId)) {
+      return errorResponse('Invalid product ID', 400)
+    }
+
     const { data: product, error } = await supabaseAdmin
       .from('products')
       .select(`
-        *,
-        category:categories(id, name, slug),
-        images:product_images(image_url, alt_text, is_primary, display_order)
+        id, name, slug, description, price, unit, stock, sku, is_active,
+        created_at, updated_at,
+        category:categories(id, name, slug, description),
+        images:product_images(id, image_url, alt_text, is_primary),
+        created_by_user:users!products_created_by_fkey(id, name)
       `)
-      .eq('id', params.productId)
-      .eq('is_active', true)
+      .eq('id', productId)
       .single()
 
     if (error || !product) {
@@ -33,38 +54,83 @@ export async function GET(request: NextRequest, { params }: { params: { productI
   }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { productId: string } }) {
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { productId: string } }
+) {
   try {
-    logRequest(request, 'Update product')
+    logRequest(request, `Update product ${params.productId}`)
     
-    const userRole = request.headers.get('x-user-role')
-    if (!requireRole(userRole!, ['superadmin'])) {
-      return errorResponse('Superadmin access required', 403)
+    const authResult = await withAuth(request, ['admin', 'superadmin'])
+    if (!authResult.success) {
+      return errorResponse(authResult.error!, 401)
     }
 
-    const { name, description, category_id, price, unit, stock, sku, is_active } = await request.json()
-
-    const updateData: any = {}
-    if (name) {
-      updateData.name = name
-      updateData.slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+    const { productId } = params
+    if (!validators.uuid(productId)) {
+      return errorResponse('Invalid product ID', 400)
     }
-    if (description !== undefined) updateData.description = description
-    if (category_id) updateData.category_id = category_id
-    if (price !== undefined) updateData.price = parseFloat(price)
-    if (unit) updateData.unit = unit
-    if (stock !== undefined) updateData.stock = parseInt(stock)
-    if (sku !== undefined) updateData.sku = sku
-    if (is_active !== undefined) updateData.is_active = is_active
+
+    const data = await request.json()
+    const validation = validateRequest(updateProductSchema)(data)
+    if (!validation.valid) {
+      return errorResponse(validation.errors.join(', '), 400)
+    }
+
+    const { name, categoryId, price, unit, description, stock, sku, isActive } = data
+
+    // Check if product exists
+    const { data: existingProduct } = await supabaseAdmin
+      .from('products')
+      .select('id, name')
+      .eq('id', productId)
+      .single()
+
+    if (!existingProduct) {
+      return errorResponse('Product not found', 404)
+    }
+
+    // Check if category exists
+    if (categoryId) {
+      const { data: category } = await supabaseAdmin
+        .from('categories')
+        .select('id')
+        .eq('id', categoryId)
+        .single()
+
+      if (!category) {
+        return errorResponse('Category not found', 404)
+      }
+    }
+
+    const updates: any = {}
+    if (name !== undefined) {
+      updates.name = name
+      updates.slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+    }
+    if (categoryId !== undefined) updates.category_id = categoryId
+    if (price !== undefined) updates.price = parseFloat(price)
+    if (unit !== undefined) updates.unit = unit
+    if (description !== undefined) updates.description = description
+    if (stock !== undefined) updates.stock = parseInt(stock)
+    if (sku !== undefined) updates.sku = sku
+    if (isActive !== undefined) updates.is_active = isActive
 
     const { data: product, error } = await supabaseAdmin
       .from('products')
-      .update(updateData)
-      .eq('id', params.productId)
-      .select()
+      .update(updates)
+      .eq('id', productId)
+      .select(`
+        id, name, slug, description, price, unit, stock, sku, is_active,
+        created_at, updated_at,
+        category:categories(id, name, slug)
+      `)
       .single()
 
     if (error) {
+      if (error.code === '23505') {
+        return errorResponse('Product with this name or SKU already exists', 409)
+      }
       return errorResponse('Failed to update product', 500)
     }
 
@@ -74,23 +140,44 @@ export async function PUT(request: NextRequest, { params }: { params: { productI
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { productId: string } }) {
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { productId: string } }
+) {
   try {
-    logRequest(request, 'Delete product')
+    logRequest(request, `Delete product ${params.productId}`)
     
-    const userRole = request.headers.get('x-user-role')
-    if (!requireRole(userRole!, ['superadmin'])) {
-      return errorResponse('Superadmin access required', 403)
+    const authResult = await withAuth(request, ['superadmin'])
+    if (!authResult.success) {
+      return errorResponse(authResult.error!, 401)
+    }
+
+    const { productId } = params
+    if (!validators.uuid(productId)) {
+      return errorResponse('Invalid product ID', 400)
+    }
+
+    // Check if product has orders
+    const { data: orderItems } = await supabaseAdmin
+      .from('order_items')
+      .select('id')
+      .eq('product_id', productId)
+      .limit(1)
+
+    if (orderItems && orderItems.length > 0) {
+      return errorResponse('Cannot delete product with existing orders', 400)
     }
 
     // Soft delete by setting is_active to false
-    const { error } = await supabaseAdmin
+    const { data: product, error } = await supabaseAdmin
       .from('products')
       .update({ is_active: false })
-      .eq('id', params.productId)
+      .eq('id', productId)
+      .select('id, name')
+      .single()
 
-    if (error) {
-      return errorResponse('Failed to delete product', 500)
+    if (error || !product) {
+      return errorResponse('Product not found', 404)
     }
 
     return successResponse(null, 'Product deleted successfully')

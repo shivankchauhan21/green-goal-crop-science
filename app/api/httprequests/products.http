@@ -1,59 +1,223 @@
-### Products API Tests
-### Base URL: http://localhost:3000
+### Products & Categories API Tests
+@baseUrl = http://localhost:3000
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJhZG1pbi1pZCIsInBob25lIjoiKzkxMTExMTExMTExMSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc2ODMyODM0NiwiZXhwIjoxNzY4OTMzMTQ2fQ.example
+@superadminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJzdXBlcmFkbWluLWlkIiwicGhvbmUiOiIrOTE5OTk5OTk5OTk5Iiwicm9sZSI6InN1cGVyYWRtaW4iLCJpYXQiOjE3NjgzMjgzNDYsImV4cCI6MTc2ODkzMzE0Nn0.example
+@categoryId = 550e8400-e29b-41d4-a716-446655440001
+@productId = 550e8400-e29b-41d4-a716-446655440100
 
-### 1. Get All Products (Public)
-GET http://localhost:3000/api/products
+### === CATEGORIES API ===
 
-### 2. Get Products with Search
-GET http://localhost:3000/api/products?search=chlorpyrifos
+### 1. Get All Categories (Public)
+GET {{baseUrl}}/api/products/categories
 
-### 3. Get Products by Category
-GET http://localhost:3000/api/products?category=insecticide
+### 2. Get Categories with Inactive
+GET {{baseUrl}}/api/products/categories?includeInactive=true
 
-### 4. Get Products with Pagination
-GET http://localhost:3000/api/products?page=1&limit=10
+### 3. Get Child Categories
+GET {{baseUrl}}/api/products/categories?parentId={{categoryId}}
 
-### 5. Get Product Details (Public)
-GET http://localhost:3000/api/products/550e8400-e29b-41d4-a716-446655440100
-
-### 6. Create Product (Superadmin only)
-POST http://localhost:3000/api/products
+### 4. Create Category (Admin)
+POST {{baseUrl}}/api/products/categories
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
-Authorization: Bearer YOUR_SUPERADMIN_TOKEN
 
 {
-  "name": "New Pesticide",
-  "description": "Effective pest control solution",
-  "category_id": "550e8400-e29b-41d4-a716-446655440001",
-  "price": 299.99,
-  "unit": "500ml",
-  "stock": 50,
-  "sku": "PEST-001"
+  "name": "Organic Pesticides",
+  "description": "Environmentally friendly pest control solutions",
+  "displayOrder": 10
 }
 
-### 7. Update Product (Superadmin only)
-PUT http://localhost:3000/api/products/550e8400-e29b-41d4-a716-446655440100
+### 5. Create Subcategory (Admin)
+POST {{baseUrl}}/api/products/categories
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
-Authorization: Bearer YOUR_SUPERADMIN_TOKEN
+
+{
+  "name": "Bio Insecticides",
+  "description": "Biological insect control products",
+  "parentId": "{{categoryId}}",
+  "displayOrder": 1
+}
+
+### 6. Get Category Details
+GET {{baseUrl}}/api/products/categories/{{categoryId}}
+
+### 7. Update Category (Admin)
+PUT {{baseUrl}}/api/products/categories/{{categoryId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Updated Category Name",
+  "description": "Updated description",
+  "displayOrder": 5
+}
+
+### 8. Deactivate Category (Admin)
+PUT {{baseUrl}}/api/products/categories/{{categoryId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### 9. Delete Category (Superadmin)
+DELETE {{baseUrl}}/api/products/categories/{{categoryId}}
+Authorization: Bearer {{superadminToken}}
+
+### === PRODUCTS API ===
+
+### 10. Get All Products (Public)
+GET {{baseUrl}}/api/products
+
+### 11. Get Products with Search
+GET {{baseUrl}}/api/products?search=chlorpyrifos&page=1&limit=10
+
+### 12. Get Products by Category
+GET {{baseUrl}}/api/products?categoryId={{categoryId}}
+
+### 13. Get Products with Inactive (Admin)
+GET {{baseUrl}}/api/products?includeInactive=true
+Authorization: Bearer {{adminToken}}
+
+### 14. Create Product (Admin)
+POST {{baseUrl}}/api/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Chlorpyrifos 20% EC",
+  "description": "Broad spectrum insecticide for crop protection",
+  "categoryId": "{{categoryId}}",
+  "price": 299.99,
+  "unit": "500ml",
+  "stock": 100,
+  "sku": "CHLOR-500ML"
+}
+
+### 15. Get Product Details
+GET {{baseUrl}}/api/products/{{productId}}
+
+### 16. Update Product (Admin)
+PUT {{baseUrl}}/api/products/{{productId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
 
 {
   "name": "Updated Product Name",
-  "price": 399.99,
-  "stock": 25
+  "price": 349.99,
+  "stock": 75,
+  "description": "Updated product description"
 }
 
-### 8. Delete Product (Superadmin only)
-DELETE http://localhost:3000/api/products/550e8400-e29b-41d4-a716-446655440100
-Authorization: Bearer YOUR_SUPERADMIN_TOKEN
+### 17. Update Product Stock Only
+PUT {{baseUrl}}/api/products/{{productId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "stock": 50
+}
+
+### 18. Deactivate Product (Admin)
+PUT {{baseUrl}}/api/products/{{productId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### 19. Delete Product (Superadmin)
+DELETE {{baseUrl}}/api/products/{{productId}}
+Authorization: Bearer {{superadminToken}}
+
+### === ERROR CASES ===
+
+### 20. Create Category with Invalid Parent
+POST {{baseUrl}}/api/products/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Test Category",
+  "parentId": "invalid-uuid"
+}
+
+### 21. Create Product with Invalid Category
+POST {{baseUrl}}/api/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Test Product",
+  "categoryId": "550e8400-e29b-41d4-a716-446655440999",
+  "price": 100,
+  "unit": "1L"
+}
+
+### 22. Update Non-existent Product
+PUT {{baseUrl}}/api/products/550e8400-e29b-41d4-a716-446655440999
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Non-existent Product"
+}
+
+### 23. Delete Category with Products
+DELETE {{baseUrl}}/api/products/categories/{{categoryId}}
+Authorization: Bearer {{superadminToken}}
+
+### 24. Unauthorized Access
+POST {{baseUrl}}/api/products/categories
+Content-Type: application/json
+
+{
+  "name": "Unauthorized Category"
+}
+
+### 25. Invalid UUID
+GET {{baseUrl}}/api/products/invalid-uuid
 
 ###
 
+# How to use:
+# 1. Login via auth API to get admin and superadmin tokens
+# 2. Paste tokens after @adminToken and @superadminToken
+# 3. Create a category using request #4 and copy categoryId from response
+# 4. Paste categoryId after @categoryId = 
+# 5. Create a product using request #14 and copy productId from response
+# 6. Paste productId after @productId = 
+# 7. Test various operations
+
+# API Endpoints:
+# Categories: /api/products/categories
+# Individual Category: /api/products/categories/{categoryId}
+# Products: /api/products  
+# Individual Product: /api/products/{productId}
+
 # Query Parameters:
-# - search: Search by product name
-# - category: Filter by category slug
+# Products:
+# - search: Search by name/description
+# - categoryId: Filter by category UUID
+# - includeInactive: Include inactive products (admin only)
 # - page: Page number (default: 1)
 # - limit: Items per page (default: 20)
 
-# Permissions:
-# - GET: Public access
-# - POST/PUT/DELETE: Superadmin only
+# Categories:
+# - includeInactive: Include inactive categories
+# - parentId: Get child categories only
+
+# Role Permissions:
+# - Public: GET products and categories (active only)
+# - Admin: Full CRUD on products and categories
+# - Superadmin: Can delete products and categories
+
+# Business Rules:
+# - Cannot delete category with products
+# - Cannot delete category with subcategories  
+# - Cannot delete product with existing orders (soft delete only)
+# - Category names must be unique
+# - Product names and SKUs must be unique

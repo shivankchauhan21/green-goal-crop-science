@@ -1,22 +1,25 @@
 'use client'
 
 import { ShoppingCart, Plus, Minus, Star } from 'lucide-react'
-import { Product, CartItem } from '@/lib/data'
+import { CartItem } from '@/lib/data'
 import { useTranslation } from '@/lib/translations'
 import { useRouter } from 'next/navigation'
+import { ApiProduct } from '@/lib/api/products'
 
 interface EcomProductGridProps {
-  products: Product[]
+  products: ApiProduct[]
   cart: CartItem[]
   onAddToCart: (productId: string) => void
   onUpdateQuantity: (productId: string, quantity: number) => void
+  loading?: boolean
 }
 
 export function EcomProductGrid({ 
-  products, 
+  products,
   cart, 
   onAddToCart, 
-  onUpdateQuantity 
+  onUpdateQuantity,
+  loading = false
 }: EcomProductGridProps) {
   const { t } = useTranslation()
   const router = useRouter()
@@ -38,11 +41,38 @@ export function EcomProductGrid({
     return { text: labels.inStock, color: 'text-green-600' }
   }
 
+  if (loading) {
+    return (
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+        {[...Array(8)].map((_, i) => (
+          <div key={i} className="bg-white rounded-lg shadow-md overflow-hidden animate-pulse">
+            <div className="h-32 sm:h-40 lg:h-48 bg-gray-200"></div>
+            <div className="p-2 sm:p-3 lg:p-4 space-y-2">
+              <div className="h-3 bg-gray-200 rounded w-1/3"></div>
+              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+              <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+              <div className="h-8 bg-gray-200 rounded"></div>
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (!Array.isArray(products) || products.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-gray-500">No products available</p>
+      </div>
+    )
+  }
+
   return (
     <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
       {products.map(product => {
         const cartQuantity = getCartQuantity(product.id)
         const stockStatus = getStockStatus(product.stock)
+        const primaryImage = product.images.find(img => img.is_primary)?.image_url
         
         return (
               <div
@@ -52,11 +82,17 @@ export function EcomProductGrid({
               >
             {/* Product Image */}
             <div className="relative h-32 sm:h-40 lg:h-48 bg-gray-100">
-              <img
-                src={product.image}
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
+              {primaryImage ? (
+                <img
+                  src={primaryImage}
+                  alt={product.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-gray-400">
+                  No Image
+                </div>
+              )}
               <div className="absolute top-1 right-1 sm:top-2 sm:right-2">
                 <span className={`px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-full text-xs font-medium bg-white ${stockStatus.color}`}>
                   {stockStatus.text}
@@ -67,7 +103,7 @@ export function EcomProductGrid({
             {/* Product Info */}
             <div className="p-2 sm:p-3 lg:p-4">
               <div className="mb-1 sm:mb-2">
-                <span className="text-xs text-gray-500 uppercase tracking-wide">{product.category}</span>
+                <span className="text-xs text-gray-500 uppercase tracking-wide">{product.category.name}</span>
               </div>
               
               <h3 className="font-semibold text-gray-900 mb-1 sm:mb-2 text-sm sm:text-base line-clamp-2 leading-tight">

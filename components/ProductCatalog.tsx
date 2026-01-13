@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Search, Grid, List, ShoppingCart, Plus, Minus } from 'lucide-react'
-import { Product, categories, CartItem } from '@/lib/data'
+import { CartItem } from '@/lib/data'
+import { productsApi, ApiProduct } from '@/lib/api/products'
 
 interface ProductCatalogProps {
-  products: Product[]
   cart: CartItem[]
   onAddToCart: (productId: string) => void
   onUpdateQuantity: (productId: string, quantity: number) => void
@@ -13,7 +13,6 @@ interface ProductCatalogProps {
 }
 
 export function ProductCatalog({ 
-  products, 
   cart, 
   onAddToCart, 
   onUpdateQuantity, 
@@ -22,12 +21,46 @@ export function ProductCatalog({
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
+  const [products, setProducts] = useState<ApiProduct[]>([])
+  const [categories, setCategories] = useState<string[]>(['All'])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const filteredProducts = products.filter(product => {
-    const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesCategory = selectedCategory === 'All' || product.category === selectedCategory
-    return matchesSearch && matchesCategory
-  })
+  useEffect(() => {
+    fetchProducts()
+  }, [searchTerm, selectedCategory])
+
+  const fetchProducts = async () => {
+    try {
+      setLoading(true)
+      console.log('Fetching products with params:', { searchTerm, selectedCategory })
+      
+      const result = await productsApi.getProducts({
+        search: searchTerm || undefined,
+        category: selectedCategory !== 'All' ? selectedCategory : undefined,
+        limit: 50
+      })
+      
+      console.log('Products API result:', result)
+      
+      if (result.success && result.data && result.data.length > 0) {
+        setProducts(result.data)
+        // Extract unique categories
+        const uniqueCategories = ['All', ...Array.from(new Set(result.data.map(p => p.category.name)))]
+        setCategories(uniqueCategories)
+      } else {
+        console.log('No products from API, using fallback')
+        // Fallback: show message that no products are available
+        setProducts([])
+        setError('No products available. Please check if products are added to the database.')
+      }
+    } catch (err) {
+      console.error('Fetch error:', err)
+      setError('Failed to connect to products API. Please check your connection.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const getCartQuantity = (productId: string) => {
     return cart.find(item => item.productId === productId)?.quantity || 0
@@ -36,6 +69,39 @@ export function ProductCatalog({
   const getStockStatus = (stock: number) => {
     if (stock <= 5) return { text: 'Low Stock', color: 'text-red-600 bg-red-50' }
     return { text: 'Available', color: 'text-green-600 bg-green-50' }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="card">
+          <div className="animate-pulse space-y-4">
+            <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+            <div className="h-10 bg-gray-200 rounded"></div>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="card animate-pulse">
+              <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+              <div className="h-4 bg-gray-200 rounded w-1/2 mb-4"></div>
+              <div className="h-8 bg-gray-200 rounded"></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="card text-center py-8">
+        <p className="text-red-600 mb-4">{error}</p>
+        <button onClick={fetchProducts} className="btn-primary">
+          Retry
+        </button>
+      </div>
+    )
   }
 
   return (
@@ -91,18 +157,28 @@ export function ProductCatalog({
         ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' 
         : 'space-y-4'
       }>
-        {filteredProducts.map(product => {
+        {products.map(product => {
           const cartQuantity = getCartQuantity(product.id)
           const stockStatus = getStockStatus(product.stock)
+          const primaryImage = product.images.find(img => img.is_primary)?.image_url
           
           return (
             <div key={product.id} className={`card ${viewMode === 'list' ? 'flex items-center space-x-4' : ''}`}>
               {viewMode === 'grid' ? (
                 <>
+                  {primaryImage && (
+                    <div className="mb-3">
+                      <img 
+                        src={primaryImage} 
+                        alt={product.name}
+                        className="w-full h-32 object-cover rounded-md"
+                      />
+                    </div>
+                  )}
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <h3 className="font-medium text-gray-900">{product.name}</h3>
-                      <p className="text-sm text-gray-600">{product.category}</p>
+                      <p className="text-sm text-gray-600">{product.category.name}</p>
                       <p className="text-sm text-gray-600">{product.unit}</p>
                     </div>
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${stockStatus.color}`}>
@@ -141,9 +217,18 @@ export function ProductCatalog({
                 </>
               ) : (
                 <>
+                  {primaryImage && (
+                    <div className="flex-shrink-0">
+                      <img 
+                        src={primaryImage} 
+                        alt={product.name}
+                        className="w-16 h-16 object-cover rounded-md"
+                      />
+                    </div>
+                  )}
                   <div className="flex-1">
                     <h3 className="font-medium text-gray-900">{product.name}</h3>
-                    <p className="text-sm text-gray-600">{product.category} • {product.unit}</p>
+                    <p className="text-sm text-gray-600">{product.category.name} • {product.unit}</p>
                     <div className="flex items-center space-x-4 mt-1">
                       <p className="text-lg font-bold text-primary-600">₹{product.price}</p>
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${stockStatus.color}`}>
@@ -184,7 +269,7 @@ export function ProductCatalog({
         })}
       </div>
 
-      {filteredProducts.length === 0 && (
+      {products.length === 0 && !loading && (
         <div className="text-center py-12">
           <p className="text-gray-500">No products found matching your criteria</p>
         </div>
