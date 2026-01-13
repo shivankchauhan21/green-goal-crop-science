@@ -1,0 +1,74 @@
+### Authentication API Tests (Username/Password)
+### Base URL: http://localhost:3000
+
+### 1. Register New User
+POST http://localhost:3000/api/auth
+Content-Type: application/json
+
+{
+  "action": "register",
+  "phone": "+917037008384",
+  "name": "Test User",
+  "password": "password123"
+}
+
+### 2. Login with Phone & Password
+POST http://localhost:3000/api/auth
+Content-Type: application/json
+
+{
+  "action": "login",
+  "phone": "+917037008384",
+  "password": "password123"
+}
+
+### 4. Refresh Access Token
+POST http://localhost:3000/api/auth
+Content-Type: application/json
+
+{
+  "action": "refresh",
+  "refreshToken": "YOUR_REFRESH_TOKEN_HERE"
+}
+
+### 5. Get Current User Info (Use access token from login response)
+GET http://localhost:3000/api/auth
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI3MzdiNDIwZC1jY2QzLTQ1NzYtYmMyYS1mNWZjODJkOTg2NTgiLCJwaG9uZSI6Iis5MTcwMzcwMDgzODQiLCJyb2xlIjoidXNlciIsImlhdCI6MTc2ODI0OTU4MiwiZXhwIjoxNzY4ODU0MzgyfQ.apL6wpdid8YfeKfrqd6Jc3zgCvAUh5gZPwaVZxnAqJk
+
+### 4. Test with Existing Users (Need to add passwords first)
+
+### 4a. Register Superadmin
+POST http://localhost:3000/api/auth
+Content-Type: application/json
+
+{
+  "action": "register",
+  "phone": "+919999999999",
+  "name": "System Admin",
+  "password": "admin123"
+}
+
+### 4b. Login Superadmin
+POST http://localhost:3000/api/auth
+Content-Type: application/json
+
+{
+  "action": "login",
+  "phone": "+919999999999",
+  "password": "admin123"
+}
+
+###
+
+# Authentication Flow:
+# 1. Register: phone + name + password
+# 2. Login: phone + password
+# 3. Get JWT token for API access
+# 4. Use token in Authorization header
+
+# Security Features:
+# - bcrypt password hashing (12 rounds)
+# - Rate limiting (5 attempts per 5 minutes)
+# - Phone format validation
+# - Password minimum 6 characters
+# - JWT tokens with 7-day expiry

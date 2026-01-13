@@ -1,56 +1,74 @@
-import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
+import jwt from 'jsonwebtoken'
+
+const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret'
+
+// Protected routes that require authentication
+const protectedRoutes = [
+  '/api/users',
+  '/api/products',
+  '/api/orders',
+  '/api/admins',
+  '/api/zones',
+  '/api/analytics',
+  '/api/dashboard',
+  '/api/notifications'
+]
+
+// Public routes that don't need authentication
+const publicRoutes = [
+  '/api/auth',
+  '/api/products' // GET only
+]
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
-  
-  // Get auth data from cookies
-  const userRole = request.cookies.get('userRole')?.value
-  const userPhone = request.cookies.get('userPhone')?.value
-  
-  // Redirect /dashboard/user to homepage (users use main page)
-  if (pathname === '/dashboard/user') {
-    return NextResponse.redirect(new URL('/', request.url))
+
+  // Skip middleware for public routes
+  if (pathname === '/api/auth') {
+    return NextResponse.next()
   }
+
+  // Check if route needs authentication
+  const needsAuth = protectedRoutes.some(route => pathname.startsWith(route))
   
-  // Protected routes that require authentication
-  const protectedRoutes = [
-    '/dashboard/superadmin',
-    '/dashboard/admin', 
-    '/billing',
-    '/delivery',
-    '/orders'
-  ]
-  
-  // Role-specific route access
-  const roleRoutes = {
-    superadmin: ['/dashboard/superadmin', '/billing', '/delivery', '/orders'],
-    admin: ['/dashboard/admin', '/billing', '/delivery', '/orders']
+  if (!needsAuth) {
+    return NextResponse.next()
   }
+
+  // Get token from header
+  const token = request.headers.get('authorization')?.replace('Bearer ', '')
   
-  // Check if route is protected
-  const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route))
-  
-  if (isProtectedRoute) {
-    // No auth - redirect to home
-    if (!userRole || !userPhone) {
-      return NextResponse.redirect(new URL('/', request.url))
-    }
+  if (!token) {
+    return NextResponse.json(
+      { success: false, error: 'Authentication required' },
+      { status: 401 }
+    )
+  }
+
+  try {
+    // Verify JWT token
+    const payload = jwt.verify(token, JWT_SECRET) as any
     
-    // Check role-based access
-    const allowedRoutes = roleRoutes[userRole as keyof typeof roleRoutes]
-    if (allowedRoutes && !allowedRoutes.some(route => pathname.startsWith(route))) {
-      // Redirect to appropriate dashboard for their role or home for users
-      const redirectPath = userRole === 'user' ? '/' : `/dashboard/${userRole}`
-      return NextResponse.redirect(new URL(redirectPath, request.url))
-    }
+    // Add user info to headers for API routes to use
+    const requestHeaders = new Headers(request.headers)
+    requestHeaders.set('x-user-id', payload.userId)
+    requestHeaders.set('x-user-role', payload.role)
+    requestHeaders.set('x-user-phone', payload.phone)
+
+    return NextResponse.next({
+      request: {
+        headers: requestHeaders,
+      },
+    })
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: 'Invalid token' },
+      { status: 401 }
+    )
   }
-  
-  return NextResponse.next()
 }
 
 export const config = {
-  matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
-  ],
+  matcher: '/api/:path*'
 }

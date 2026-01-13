@@ -1,0 +1,46 @@
+### User Management API Tests
+### Base URL: http://localhost:3000
+
+### 1. Create User (Admin/Superadmin only)
+POST http://localhost:3000/api/users
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_TOKEN_HERE
+
+{
+  "phone": "+918888888888",
+  "name": "New Shop Owner",
+  "password": "password123",
+  "role": "user",
+  "zone": "North Delhi"
+}
+
+### 2. Create Admin (Superadmin only)
+POST http://localhost:3000/api/users
+Content-Type: application/json
+Authorization: Bearer YOUR_SUPERADMIN_TOKEN_HERE
+
+{
+  "phone": "+917777777777",
+  "name": "New Admin",
+  "password": "admin123",
+  "role": "admin",
+  "zone": "South Delhi"
+}
+
+### 3. Get Current User Info
+GET http://localhost:3000/api/users
+Authorization: Bearer YOUR_TOKEN_HERE
+
+###
+
+# Permissions:
+# - Superadmin: Can create user, admin, superadmin
+# - Admin: Can only create users
+# - User: Cannot create accounts
+
+# Required fields:
+# - phone (international format)
+# - name
+# - password (min 6 chars)
+# - role (user/admin/superadmin)
+# - zone (optional)

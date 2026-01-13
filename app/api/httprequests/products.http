@@ -1,0 +1,59 @@
+### Products API Tests
+### Base URL: http://localhost:3000
+
+### 1. Get All Products (Public)
+GET http://localhost:3000/api/products
+
+### 2. Get Products with Search
+GET http://localhost:3000/api/products?search=chlorpyrifos
+
+### 3. Get Products by Category
+GET http://localhost:3000/api/products?category=insecticide
+
+### 4. Get Products with Pagination
+GET http://localhost:3000/api/products?page=1&limit=10
+
+### 5. Get Product Details (Public)
+GET http://localhost:3000/api/products/550e8400-e29b-41d4-a716-446655440100
+
+### 6. Create Product (Superadmin only)
+POST http://localhost:3000/api/products
+Content-Type: application/json
+Authorization: Bearer YOUR_SUPERADMIN_TOKEN
+
+{
+  "name": "New Pesticide",
+  "description": "Effective pest control solution",
+  "category_id": "550e8400-e29b-41d4-a716-446655440001",
+  "price": 299.99,
+  "unit": "500ml",
+  "stock": 50,
+  "sku": "PEST-001"
+}
+
+### 7. Update Product (Superadmin only)
+PUT http://localhost:3000/api/products/550e8400-e29b-41d4-a716-446655440100
+Content-Type: application/json
+Authorization: Bearer YOUR_SUPERADMIN_TOKEN
+
+{
+  "name": "Updated Product Name",
+  "price": 399.99,
+  "stock": 25
+}
+
+### 8. Delete Product (Superadmin only)
+DELETE http://localhost:3000/api/products/550e8400-e29b-41d4-a716-446655440100
+Authorization: Bearer YOUR_SUPERADMIN_TOKEN
+
+###
+
+# Query Parameters:
+# - search: Search by product name
+# - category: Filter by category slug
+# - page: Page number (default: 1)
+# - limit: Items per page (default: 20)
+
+# Permissions:
+# - GET: Public access
+# - POST/PUT/DELETE: Superadmin only
