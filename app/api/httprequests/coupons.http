@@ -1,0 +1,151 @@
+### Coupons API Tests
+@baseUrl = http://localhost:3000
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJhZG1pbi1pZCIsInBob25lIjoiKzkxMTExMTExMTExMSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc2ODMyODM0NiwiZXhwIjoxNzY4OTMzMTQ2fQ.example
+@superadminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJzdXBlcmFkbWluLWlkIiwicGhvbmUiOiIrOTE5OTk5OTk5OTk5Iiwicm9sZSI6InN1cGVyYWRtaW4iLCJpYXQiOjE3NjgzMjgzNDYsImV4cCI6MTc2ODkzMzE0Nn0.example
+@couponId = 550e8400-e29b-41d4-a716-446655440001
+
+### 1. Get All Coupons
+GET {{baseUrl}}/api/coupons
+Authorization: Bearer {{adminToken}}
+
+### 2. Get Coupons with Inactive
+GET {{baseUrl}}/api/coupons?includeInactive=true
+Authorization: Bearer {{adminToken}}
+
+### 3. Get Coupons with Pagination
+GET {{baseUrl}}/api/coupons?page=1&limit=10
+Authorization: Bearer {{adminToken}}
+
+### 4. Create Percentage Coupon (Admin)
+POST {{baseUrl}}/api/coupons
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "code": "SAVE20",
+  "description": "20% off on all orders",
+  "discountType": "PERCENTAGE",
+  "discountValue": 20,
+  "minOrderAmount": 500,
+  "maxDiscountAmount": 200,
+  "usageLimit": 100,
+  "validUntil": "2024-12-31T23:59:59Z"
+}
+
+### 5. Create Fixed Discount Coupon
+POST {{baseUrl}}/api/coupons
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "code": "FLAT50",
+  "description": "Flat ₹50 off",
+  "discountType": "FIXED",
+  "discountValue": 50,
+  "minOrderAmount": 200
+}
+
+### 6. Create Limited Time Coupon
+POST {{baseUrl}}/api/coupons
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "code": "FLASH15",
+  "description": "Flash sale - 15% off",
+  "discountType": "PERCENTAGE",
+  "discountValue": 15,
+  "validFrom": "2024-01-15T00:00:00Z",
+  "validUntil": "2024-01-15T23:59:59Z",
+  "usageLimit": 50
+}
+
+### 7. Get Specific Coupon
+GET {{baseUrl}}/api/coupons/{{couponId}}
+Authorization: Bearer {{adminToken}}
+
+### 8. Update Coupon
+PUT {{baseUrl}}/api/coupons/{{couponId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "description": "Updated description",
+  "discountValue": 25,
+  "usageLimit": 200
+}
+
+### 9. Deactivate Coupon
+PUT {{baseUrl}}/api/coupons/{{couponId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### 10. Activate Coupon
+PUT {{baseUrl}}/api/coupons/{{couponId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "isActive": true
+}
+
+### 11. Delete Coupon (Superadmin)
+DELETE {{baseUrl}}/api/coupons/{{couponId}}
+Authorization: Bearer {{superadminToken}}
+
+### 12. Test Invalid Coupon ID
+GET {{baseUrl}}/api/coupons/invalid-id
+Authorization: Bearer {{adminToken}}
+
+### 13. Test Unauthorized Access
+GET {{baseUrl}}/api/coupons
+
+### 14. Test Duplicate Coupon Code
+POST {{baseUrl}}/api/coupons
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "code": "NEW10",
+  "description": "Duplicate code test",
+  "discountType": "PERCENTAGE",
+  "discountValue": 10
+}
+
+###
+
+# How to use:
+# 1. Login via auth API to get admin and superadmin tokens
+# 2. Paste tokens after @adminToken and @superadminToken
+# 3. Create a coupon using request #4 and copy couponId from response
+# 4. Paste couponId after @couponId = 
+# 5. Test various coupon operations
+
+# Coupon Types:
+# - PERCENTAGE: Discount as percentage (e.g., 10 = 10%)
+# - FIXED: Fixed amount discount (e.g., 50 = ₹50)
+
+# Fields:
+# - code: Unique coupon code (auto-converted to uppercase)
+# - discountType: PERCENTAGE or FIXED
+# - discountValue: Percentage or fixed amount
+# - minOrderAmount: Minimum order value required (optional)
+# - maxDiscountAmount: Maximum discount cap for percentage coupons (optional)
+# - usageLimit: Total times coupon can be used (optional)
+# - validFrom: Start date (optional, defaults to now)
+# - validUntil: Expiry date (optional)
+# - isActive: Enable/disable coupon
+
+# Role Permissions:
+# - Admin: Can create, read, and update coupons
+# - Superadmin: Full access including delete
+
+# Business Rules:
+# - Coupon codes are unique and case-insensitive
+# - Cannot delete coupons that have been used in orders
+# - Discount value must be positive
+# - Usage count is automatically incremented when coupon is used

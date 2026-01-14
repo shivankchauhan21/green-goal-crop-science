@@ -17,8 +17,10 @@ export interface ApiOrder {
   status: 'PLACED' | 'CONFIRMED' | 'PACKED' | 'BILLED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED'
   items: ApiOrderItem[]
   subtotal: number
+  discountAmount?: number
   taxAmount: number
   totalAmount: number
+  couponCode?: string
   deliveryAddress?: string
   deliveryOtp?: string
   notes?: string
@@ -42,6 +44,7 @@ export interface CreateOrderRequest {
   }>
   deliveryAddress?: string
   notes?: string
+  couponCode?: string
   userId?: string // For admin creating orders for users
 }
 

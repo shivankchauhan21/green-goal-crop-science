@@ -14,6 +14,7 @@ const createOrderSchema = {
   items: { required: true },
   deliveryAddress: { required: true },
   notes: { required: false },
+  couponCode: { required: false },
   userId: { required: false } // For admin creating order for user
 }
 
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
     const user = authResult.user!
     let query = supabaseAdmin
       .from('orders')
-      .select('id, order_number, user_id, admin_id, status, subtotal, tax_amount, total_amount, delivery_address, notes, created_at, updated_at')
+      .select('id, order_number, user_id, admin_id, coupon_id, coupon_code, status, subtotal, discount_amount, tax_amount, total_amount, delivery_address, notes, created_at, updated_at')
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1)
 
@@ -83,10 +84,22 @@ export async function GET(request: NextRequest) {
           .select('id, product_id, product_name, product_sku, quantity, unit_price, total_price')
           .eq('order_id', order.id)
 
+        // Get coupon details if coupon was used
+        let couponData = null
+        if (order.coupon_id) {
+          const { data: coupon } = await supabaseAdmin
+            .from('coupons')
+            .select('id, code, description, discount_type, discount_value')
+            .eq('id', order.coupon_id)
+            .single()
+          couponData = coupon
+        }
+
         return {
           ...order,
           user: userData,
           admin: adminData,
+          coupon: couponData,
           order_items: items || []
         }
       })

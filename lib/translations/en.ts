@@ -108,7 +108,31 @@ export const en = {
 
   // Cart
   cart: {
+    shoppingCart: 'Shopping Cart',
+    items: 'items',
     yourCartEmpty: 'Your cart is empty',
+    addProducts: 'Add products to get started',
+    continueShopping: 'Continue Shopping',
+    cartItems: 'Cart Items',
+    applyCoupon: 'Apply Coupon',
+    enterCouponCode: 'Enter coupon code',
+    apply: 'Apply',
+    validating: 'Validating...',
+    couponApplied: 'Applied',
+    youSaved: 'You saved',
+    remove: 'Remove',
+    tryCoupon: 'Try: NEW10 for 10% off',
+    deliveryAddress: 'Delivery Address',
+    noAddressFound: 'No delivery address found',
+    addAddress: 'Add Address',
+    changeAddress: 'Change Address',
+    landmark: 'Landmark',
+    priceDetails: 'Price Details',
+    subtotal: 'Subtotal',
+    discount: 'Discount',
+    gst: 'GST (18%)',
+    totalAmount: 'Total Amount',
+    placingOrder: 'Placing Order...',
     orderFor: 'Order for:',
     total: 'Total:',
     placeOrder: 'Place Order'
@@ -185,7 +209,18 @@ export const en = {
 
   // Order Management
   orders: {
+    yourOrders: 'Your Orders',
+    searchOrders: 'Search orders...',
+    allOrders: 'All Orders',
+    loadingOrders: 'Loading orders...',
+    noOrdersFound: 'No orders found',
+    viewDetails: 'View Details',
+    moreItems: 'more items',
     orderDetails: 'Order Details',
+    orderNumber: 'Order Number',
+    orderDate: 'Order Date',
+    orderItems: 'Order Items',
+    rate: 'Rate',
     orderInformation: 'Order Information',
     customer: 'Customer:',
     salesRep: 'Sales Rep:',
@@ -204,7 +239,8 @@ export const en = {
     packed: 'PACKED',
     billed: 'BILLED',
     outForDelivery: 'OUT FOR DELIVERY',
-    delivered: 'DELIVERED'
+    delivered: 'DELIVERED',
+    cancelled: 'CANCELLED'
   },
 
   // Delivery

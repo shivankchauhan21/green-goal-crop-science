@@ -1,61 +1,29 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { X, Plus, Minus, ShoppingCart as CartIcon } from 'lucide-react'
 import { CartItem } from '@/lib/data'
-import { ordersApi } from '@/lib/api/orders'
 import { productsApi, ApiProduct } from '@/lib/api/products'
-import { apiClient } from '@/lib/api-client'
 
 interface ShoppingCartProps {
   cart: CartItem[]
   onUpdateQuantity: (productId: string, quantity: number) => void
-  onPlaceOrder: () => void
   isOpen: boolean
   onClose: () => void
   contextUser?: string
 }
 
-interface UserProfile {
-  user: {
-    id: string
-    name: string
-    phone: string
-    email: string | null
-    address: {
-      street: string
-      city: string
-      state: string
-      pincode: string
-      landmark?: string
-    } | null
-  }
-}
-
 export function ShoppingCart({ 
   cart, 
   onUpdateQuantity, 
-  onPlaceOrder, 
   isOpen, 
   onClose,
   contextUser 
 }: ShoppingCartProps) {
+  const router = useRouter()
   const [products, setProducts] = useState<ApiProduct[]>([])
   const [loading, setLoading] = useState(false)
-  const [placingOrder, setPlacingOrder] = useState(false)
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null)
-
-  // Fetch user profile for delivery address
-  const fetchUserProfile = async () => {
-    try {
-      const result = await apiClient.get('/users/profile')
-      if (result.success) {
-        setUserProfile(result.data)
-      }
-    } catch (err) {
-      console.error('Failed to fetch user profile:', err)
-    }
-  }
 
   // Fetch product details for cart items
   const fetchCartProducts = async () => {
@@ -75,53 +43,16 @@ export function ShoppingCart({
     }
   }
 
-  // Fetch products and profile when cart opens
+  // Fetch products when cart opens
   React.useEffect(() => {
     if (isOpen && cart.length > 0) {
       fetchCartProducts()
-      fetchUserProfile()
     }
   }, [isOpen, cart.length])
 
-  const handlePlaceOrder = async () => {
-    try {
-      setPlacingOrder(true)
-      
-      // Check if user has address
-      if (!userProfile?.user?.address) {
-        alert('Please add your delivery address in your profile before placing an order.')
-        return
-      }
-      
-      const orderItems = cart.map(item => ({
-        productId: item.productId,
-        quantity: item.quantity
-      }))
-      
-      console.log('Cart items for order:', orderItems)
-      console.log('Available products:', products.map(p => ({ id: p.id, name: p.name })))
-      
-      // Format delivery address
-      const address = userProfile.user.address
-      const deliveryAddress = `${address.street}, ${address.city}, ${address.state} - ${address.pincode}${address.landmark ? `, ${address.landmark}` : ''}`
-      
-      const result = await ordersApi.createOrder({
-        items: orderItems,
-        deliveryAddress,
-        notes: contextUser ? `Order placed by admin for: ${contextUser}` : undefined
-      })
-      
-      if (result.success) {
-        onPlaceOrder() // This will show success modal and clear cart
-      } else {
-        alert('Failed to place order: ' + result.error)
-      }
-    } catch (err) {
-      console.error('Failed to place order:', err)
-      alert('Failed to place order. Please try again.')
-    } finally {
-      setPlacingOrder(false)
-    }
+  const handlePlaceOrder = () => {
+    onClose()
+    router.push('/cart')
   }
 
   if (!isOpen) return null
@@ -212,10 +143,9 @@ export function ShoppingCart({
               </div>
               <button
                 onClick={handlePlaceOrder}
-                disabled={placingOrder}
-                className="btn-primary w-full py-3 disabled:opacity-50"
+                className="btn-primary w-full py-3"
               >
-                {placingOrder ? 'Placing Order...' : 'Place Order'}
+                Place Order
               </button>
             </div>
           )}

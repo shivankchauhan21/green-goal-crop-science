@@ -281,7 +281,6 @@ export default function HomePage() {
       <ShoppingCart
         cart={cart}
         onUpdateQuantity={handleUpdateQuantity}
-        onPlaceOrder={handlePlaceOrder}
         isOpen={isCartOpen}
         onClose={() => dispatch(setCartOpen(false))}
       />

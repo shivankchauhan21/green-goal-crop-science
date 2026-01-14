@@ -108,7 +108,31 @@ export const hi = {
 
   // Cart
   cart: {
+    shoppingCart: 'शॉपिंग कार्ट',
+    items: 'आइटम',
     yourCartEmpty: 'आपका कार्ट खाली है',
+    addProducts: 'शुरू करने के लिए उत्पाद जोड़ें',
+    continueShopping: 'खरीदारी जारी रखें',
+    cartItems: 'कार्ट आइटम',
+    applyCoupon: 'कूपन लगाएं',
+    enterCouponCode: 'कूपन कोड दर्ज करें',
+    apply: 'लगाएं',
+    validating: 'सत्यापित हो रहा है...',
+    couponApplied: 'लगाया गया',
+    youSaved: 'आपने बचाया',
+    remove: 'हटाएं',
+    tryCoupon: 'प्रयास करें: NEW10 10% छूट के लिए',
+    deliveryAddress: 'डिलीवरी पता',
+    noAddressFound: 'कोई डिलीवरी पता नहीं मिला',
+    addAddress: 'पता जोड़ें',
+    changeAddress: 'पता बदलें',
+    landmark: 'लैंडमार्क',
+    priceDetails: 'मूल्य विवरण',
+    subtotal: 'उप-योग',
+    discount: 'छूट',
+    gst: 'GST (18%)',
+    totalAmount: 'कुल राशि',
+    placingOrder: 'ऑर्डर दिया जा रहा है...',
     orderFor: 'ऑर्डर के लिए:',
     total: 'कुल:',
     placeOrder: 'ऑर्डर दें'
@@ -185,7 +209,18 @@ export const hi = {
 
   // Order Management
   orders: {
+    yourOrders: 'आपके ऑर्डर',
+    searchOrders: 'ऑर्डर खोजें...',
+    allOrders: 'सभी ऑर्डर',
+    loadingOrders: 'ऑर्डर लोड हो रहे हैं...',
+    noOrdersFound: 'कोई ऑर्डर नहीं मिला',
+    viewDetails: 'विवरण देखें',
+    moreItems: 'और आइटम',
     orderDetails: 'ऑर्डर विवरण',
+    orderNumber: 'ऑर्डर नंबर',
+    orderDate: 'ऑर्डर तारीख',
+    orderItems: 'ऑर्डर आइटम',
+    rate: 'दर',
     orderInformation: 'ऑर्डर जानकारी',
     customer: 'ग्राहक:',
     salesRep: 'सेल्स रेप:',
@@ -204,7 +239,8 @@ export const hi = {
     packed: 'पैक किया गया',
     billed: 'बिल किया गया',
     outForDelivery: 'डिलीवरी के लिए',
-    delivered: 'डिलीवर किया गया'
+    delivered: 'डिलीवर किया गया',
+    cancelled: 'रद्द किया गया'
   },
 
   // Delivery

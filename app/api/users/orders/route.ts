@@ -13,7 +13,8 @@ export const dynamic = 'force-dynamic'
 const createOrderSchema = {
   items: { required: true },
   deliveryAddress: { required: true },
-  notes: { required: false }
+  notes: { required: false },
+  couponCode: { required: false }
 }
 
 export async function GET(request: NextRequest) {
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
 
     let query = supabaseAdmin
       .from('orders')
-      .select('id, order_number, user_id, admin_id, status, subtotal, tax_amount, total_amount, delivery_address, notes, created_at, updated_at')
+      .select('id, order_number, user_id, admin_id, coupon_id, coupon_code, status, subtotal, discount_amount, tax_amount, total_amount, delivery_address, notes, created_at, updated_at')
       .eq('user_id', targetUserId)
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1)
@@ -78,9 +79,21 @@ export async function GET(request: NextRequest) {
           .select('id, product_id, product_name, product_sku, quantity, unit_price, total_price')
           .eq('order_id', order.id)
 
+        // Get coupon details if coupon was used
+        let couponData = null
+        if (order.coupon_id) {
+          const { data: coupon } = await supabaseAdmin
+            .from('coupons')
+            .select('id, code, description, discount_type, discount_value')
+            .eq('id', order.coupon_id)
+            .single()
+          couponData = coupon
+        }
+
         return {
           ...order,
           admin: adminData,
+          coupon: couponData,
           order_items: items || []
         }
       })
@@ -108,7 +121,7 @@ export async function POST(request: NextRequest) {
       return errorResponse(validation.errors.join(', '), 400)
     }
 
-    const { items, deliveryAddress, notes } = data
+    const { items, deliveryAddress, notes, couponCode } = data
     const user = authResult.user!
 
     // Validate items
@@ -152,15 +165,74 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    const taxAmount = subtotal * 0.18
-    const totalAmount = subtotal + taxAmount
+    // Validate and apply coupon if provided
+    let couponId = null
+    let discountAmount = 0
+    
+    if (couponCode) {
+      const { data: coupon, error: couponError } = await supabaseAdmin
+        .from('coupons')
+        .select('id, code, discount_type, discount_value, min_order_amount, max_discount_amount, usage_limit, used_count, valid_from, valid_until, is_active')
+        .eq('code', couponCode.toUpperCase())
+        .single()
+
+      if (couponError || !coupon) {
+        return errorResponse('Invalid coupon code', 400)
+      }
+
+      if (!coupon.is_active) {
+        return errorResponse('Coupon is not active', 400)
+      }
+
+      const now = new Date()
+      if (coupon.valid_from && new Date(coupon.valid_from) > now) {
+        return errorResponse('Coupon is not yet valid', 400)
+      }
+
+      if (coupon.valid_until && new Date(coupon.valid_until) < now) {
+        return errorResponse('Coupon has expired', 400)
+      }
+
+      if (coupon.usage_limit && coupon.used_count >= coupon.usage_limit) {
+        return errorResponse('Coupon usage limit reached', 400)
+      }
+
+      if (coupon.min_order_amount && subtotal < coupon.min_order_amount) {
+        return errorResponse(`Minimum order amount of ₹${coupon.min_order_amount} required for this coupon`, 400)
+      }
+
+      // Calculate discount
+      if (coupon.discount_type === 'PERCENTAGE') {
+        discountAmount = (subtotal * coupon.discount_value) / 100
+      } else if (coupon.discount_type === 'FIXED') {
+        discountAmount = coupon.discount_value
+      }
+
+      // Apply max discount limit if set
+      if (coupon.max_discount_amount && discountAmount > coupon.max_discount_amount) {
+        discountAmount = coupon.max_discount_amount
+      }
+
+      // Ensure discount doesn't exceed subtotal
+      if (discountAmount > subtotal) {
+        discountAmount = subtotal
+      }
+
+      couponId = coupon.id
+    }
+
+    const taxAmount = (subtotal - discountAmount) * 0.18
+    const totalAmount = subtotal - discountAmount + taxAmount
 
     // Create order
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')
       .insert({
         user_id: user.id,
+        coupon_id: couponId,
+        coupon_code: couponCode?.toUpperCase() || null,
         subtotal,
+        discount_amount: discountAmount,
         tax_amount: taxAmount,
         total_amount: totalAmount,
         delivery_address: deliveryAddress,
@@ -171,6 +243,22 @@ export async function POST(request: NextRequest) {
 
     if (orderError) {
       return errorResponse('Failed to create order', 500)
+    }
+
+    // Update coupon usage count if coupon was used
+    if (couponId) {
+      const { data: currentCoupon } = await supabaseAdmin
+        .from('coupons')
+        .select('used_count')
+        .eq('id', couponId)
+        .single()
+      
+      if (currentCoupon) {
+        await supabaseAdmin
+          .from('coupons')
+          .update({ used_count: currentCoupon.used_count + 1 })
+          .eq('id', couponId)
+      }
     }
 
     // Create order items
@@ -210,6 +298,9 @@ export async function POST(request: NextRequest) {
       orderId: order.id,
       orderNumber: order.order_number,
       deliveryOtp: order.delivery_otp,
+      subtotal,
+      discountAmount,
+      taxAmount,
       totalAmount
     }, 'Order created successfully')
   } catch (error) {

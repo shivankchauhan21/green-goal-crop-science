@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Search, Package, Clock, CheckCircle, XCircle, Eye, ChevronRight, Calendar, IndianRupee } from 'lucide-react'
+import { Search, Package, Clock, CheckCircle, XCircle, Eye, ChevronRight, Calendar, IndianRupee, Tag } from 'lucide-react'
 import { ordersApi } from '@/lib/api/orders'
 
 interface OrderItem {
@@ -19,8 +19,11 @@ interface Order {
   order_number: string
   user_id: string
   admin_id?: string
+  coupon_id?: string
+  coupon_code?: string
   status: string
   subtotal: number
+  discount_amount?: number
   tax_amount: number
   total_amount: number
   delivery_address: any
@@ -28,6 +31,13 @@ interface Order {
   created_at: string
   updated_at: string
   order_items: OrderItem[]
+  coupon?: {
+    id: string
+    code: string
+    description: string
+    discount_type: string
+    discount_value: number
+  }
 }
 
 export default function OrdersPage() {
@@ -199,6 +209,17 @@ export default function OrdersPage() {
                         +{order.order_items.length - 2} more items
                       </p>
                     )}
+                    {order.coupon_code && (
+                      <div className="pt-2 border-t border-gray-100">
+                        <div className="flex items-center space-x-1 text-green-600">
+                          <Tag className="w-3 h-3" />
+                          <span className="text-xs font-medium">{order.coupon_code}</span>
+                          {order.discount_amount && (
+                            <span className="text-xs">(-₹{order.discount_amount.toFixed(2)})</span>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -290,6 +311,34 @@ export default function OrdersPage() {
                         </div>
                       </div>
                     ))}
+                  </div>
+                </div>
+
+                {/* Price Breakdown */}
+                <div className="mt-6 bg-gray-50 rounded-lg p-4">
+                  <h4 className="text-sm font-semibold text-gray-900 mb-3">Price Details</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm text-gray-600">
+                      <span>Subtotal</span>
+                      <span>₹{selectedOrder.subtotal.toLocaleString()}</span>
+                    </div>
+                    {selectedOrder.discount_amount && selectedOrder.discount_amount > 0 && (
+                      <div className="flex justify-between text-sm text-green-600">
+                        <div className="flex items-center space-x-1">
+                          <Tag className="w-3 h-3" />
+                          <span>Discount {selectedOrder.coupon_code && `(${selectedOrder.coupon_code})`}</span>
+                        </div>
+                        <span>- ₹{selectedOrder.discount_amount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-sm text-gray-600">
+                      <span>GST (18%)</span>
+                      <span>₹{selectedOrder.tax_amount.toFixed(2)}</span>
+                    </div>
+                    <div className="border-t border-gray-200 pt-2 flex justify-between items-center">
+                      <span className="font-semibold text-gray-900">Total Amount</span>
+                      <span className="text-lg font-bold text-primary-600">₹{selectedOrder.total_amount.toLocaleString()}</span>
+                    </div>
                   </div>
                 </div>
               </div>

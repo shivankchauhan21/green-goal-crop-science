@@ -112,7 +112,7 @@ export default function AdminDashboard() {
           cart={cart}
           products={products}
           onUpdateQuantity={handleUpdateQuantity}
-          onPlaceOrder={handlePlaceOrder}
+          
           isOpen={isCartOpen}
           onClose={() => setIsCartOpen(false)}
           contextUser={selectedUser}

@@ -67,7 +67,7 @@ export default function ProductsPage() {
         cart={cart}
         products={products}
         onUpdateQuantity={handleUpdateQuantity}
-        onPlaceOrder={handlePlaceOrder}
+        
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
       />

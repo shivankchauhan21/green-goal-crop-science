@@ -38,7 +38,7 @@ export async function GET(
 
     let query = supabaseAdmin
       .from('orders')
-      .select('id, order_number, user_id, admin_id, status, subtotal, tax_amount, total_amount, delivery_address, delivery_otp, notes, created_at, updated_at')
+      .select('id, order_number, user_id, admin_id, coupon_id, coupon_code, status, subtotal, discount_amount, tax_amount, total_amount, delivery_address, delivery_otp, notes, created_at, updated_at')
       .eq('id', orderId)
 
     // Users can only see their own orders
@@ -91,10 +91,22 @@ export async function GET(
       })
     )
 
+    // Get coupon details if coupon was used
+    let couponData = null
+    if (order.coupon_id) {
+      const { data: coupon } = await supabaseAdmin
+        .from('coupons')
+        .select('id, code, description, discount_type, discount_value')
+        .eq('id', order.coupon_id)
+        .single()
+      couponData = coupon
+    }
+
     const enrichedOrder = {
       ...order,
       user: userData,
       admin: adminData,
+      coupon: couponData,
       order_items: enrichedItems
     }
 
