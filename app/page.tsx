@@ -280,7 +280,6 @@ export default function HomePage() {
 
       <ShoppingCart
         cart={cart}
-        products={[]} // Will be fetched inside ShoppingCart component
         onUpdateQuantity={handleUpdateQuantity}
         onPlaceOrder={handlePlaceOrder}
         isOpen={isCartOpen}

@@ -38,23 +38,13 @@ export async function GET(
 
     let query = supabaseAdmin
       .from('orders')
-      .select(`
-        id, order_number, status, subtotal, tax_amount, total_amount,
-        delivery_address, delivery_otp, notes, created_at, updated_at,
-        users!orders_user_id_fkey(id, name, phone, email),
-        admin:users!orders_admin_id_fkey(id, name),
-        order_items(
-          id, product_name, product_sku, quantity, unit_price, total_price,
-          products(id, name, image_url, description)
-        )
-      `)
+      .select('id, order_number, user_id, admin_id, status, subtotal, tax_amount, total_amount, delivery_address, delivery_otp, notes, created_at, updated_at')
       .eq('id', orderId)
 
     // Role-based access control
     if (user.role === 'user') {
       query = query.eq('user_id', user.id)
     }
-    // admin and superadmin can see all orders
 
     const { data: order, error } = await query.single()
 
@@ -62,8 +52,55 @@ export async function GET(
       return errorResponse('Order not found', 404)
     }
 
-    return successResponse({ order })
+    // Get user details
+    const { data: userData } = await supabaseAdmin
+      .from('users')
+      .select('id, name, phone, email')
+      .eq('id', order.user_id)
+      .single()
+
+    // Get admin details if exists
+    let adminData = null
+    if (order.admin_id) {
+      const { data: admin } = await supabaseAdmin
+        .from('users')
+        .select('id, name')
+        .eq('id', order.admin_id)
+        .single()
+      adminData = admin
+    }
+
+    // Get order items with product details
+    const { data: items } = await supabaseAdmin
+      .from('order_items')
+      .select('id, product_id, product_name, product_sku, quantity, unit_price, total_price')
+      .eq('order_id', orderId)
+
+    const enrichedItems = await Promise.all(
+      (items || []).map(async (item) => {
+        const { data: product } = await supabaseAdmin
+          .from('products')
+          .select('id, name, image_url, description')
+          .eq('id', item.product_id)
+          .single()
+        
+        return {
+          ...item,
+          product: product || null
+        }
+      })
+    )
+
+    const enrichedOrder = {
+      ...order,
+      user: userData,
+      admin: adminData,
+      order_items: enrichedItems
+    }
+
+    return successResponse({ order: enrichedOrder })
   } catch (error) {
+    console.error('Order fetch error:', error)
     return errorResponse('Failed to fetch order', 500)
   }
 }
@@ -129,16 +166,34 @@ export async function PUT(
     // Get updated order
     const { data: updatedOrder } = await supabaseAdmin
       .from('orders')
-      .select(`
-        id, order_number, status, subtotal, tax_amount, total_amount,
-        delivery_address, notes, created_at, updated_at,
-        users!orders_user_id_fkey(id, name, phone),
-        admin:users!orders_admin_id_fkey(id, name)
-      `)
+      .select('id, order_number, user_id, admin_id, status, subtotal, tax_amount, total_amount, delivery_address, notes, created_at, updated_at')
       .eq('id', orderId)
       .single()
 
-    return successResponse({ order: updatedOrder }, 'Order updated successfully')
+    // Get user and admin details
+    const { data: userData } = await supabaseAdmin
+      .from('users')
+      .select('id, name, phone')
+      .eq('id', updatedOrder.user_id)
+      .single()
+
+    let adminData = null
+    if (updatedOrder.admin_id) {
+      const { data: admin } = await supabaseAdmin
+        .from('users')
+        .select('id, name')
+        .eq('id', updatedOrder.admin_id)
+        .single()
+      adminData = admin
+    }
+
+    const enrichedOrder = {
+      ...updatedOrder,
+      user: userData,
+      admin: adminData
+    }
+
+    return successResponse({ order: enrichedOrder }, 'Order updated successfully')
   } catch (error) {
     return errorResponse('Failed to update order', 500)
   }
@@ -199,12 +254,20 @@ export async function DELETE(
 
     // Restore product stock
     for (const item of order.order_items) {
-      await supabaseAdmin
+      const { data: currentProduct } = await supabaseAdmin
         .from('products')
-        .update({ 
-          stock_quantity: supabaseAdmin.raw(`stock_quantity + ${item.quantity}`)
-        })
+        .select('stock')
         .eq('id', item.product_id)
+        .single()
+      
+      if (currentProduct) {
+        await supabaseAdmin
+          .from('products')
+          .update({ 
+            stock: currentProduct.stock + item.quantity
+          })
+          .eq('id', item.product_id)
+      }
     }
 
     return successResponse(null, 'Order cancelled successfully')

@@ -42,33 +42,53 @@ export async function GET(request: NextRequest) {
 
     let query = supabaseAdmin
       .from('orders')
-      .select(`
-        id, order_number, status, subtotal, tax_amount, total_amount,
-        delivery_address, notes, created_at, updated_at,
-        admin:users!orders_admin_id_fkey(id, name),
-        order_items(
-          id, product_name, product_sku, quantity, unit_price, total_price,
-          products(id, name, image_url)
-        )
-      `)
+      .select('id, order_number, user_id, admin_id, status, subtotal, tax_amount, total_amount, delivery_address, notes, created_at, updated_at')
       .eq('user_id', targetUserId)
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1)
 
     if (status) {
       query = query.eq('status', status)
     }
 
-    query = query
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1)
-
     const { data: orders, error } = await query
 
     if (error) {
+      console.error('User orders fetch error:', error)
       return errorResponse('Failed to fetch orders', 500)
     }
 
-    return successResponse({ orders, page, limit })
+    // Enrich orders with admin and items data
+    const enrichedOrders = await Promise.all(
+      (orders || []).map(async (order) => {
+        // Get admin details if exists
+        let adminData = null
+        if (order.admin_id) {
+          const { data: admin } = await supabaseAdmin
+            .from('users')
+            .select('id, name')
+            .eq('id', order.admin_id)
+            .single()
+          adminData = admin
+        }
+
+        // Get order items
+        const { data: items } = await supabaseAdmin
+          .from('order_items')
+          .select('id, product_id, product_name, product_sku, quantity, unit_price, total_price')
+          .eq('order_id', order.id)
+
+        return {
+          ...order,
+          admin: adminData,
+          order_items: items || []
+        }
+      })
+    )
+
+    return successResponse({ orders: enrichedOrders, page, limit })
   } catch (error) {
+    console.error('User orders API error:', error)
     return errorResponse('Failed to fetch orders', 500)
   }
 }
@@ -105,10 +125,10 @@ export async function POST(request: NextRequest) {
       if (!productId || !quantity || quantity <= 0) {
         return errorResponse('Invalid item data', 400)
       }
-
+      
       const { data: product, error: productError } = await supabaseAdmin
         .from('products')
-        .select('id, name, sku, price, stock_quantity')
+        .select('id, name, sku, price, stock')
         .eq('id', productId)
         .single()
 
@@ -116,7 +136,7 @@ export async function POST(request: NextRequest) {
         return errorResponse(`Product not found: ${productId}`, 404)
       }
 
-      if (product.stock_quantity < quantity) {
+      if (product.stock < quantity) {
         return errorResponse(`Insufficient stock for ${product.name}`, 400)
       }
 
@@ -170,12 +190,20 @@ export async function POST(request: NextRequest) {
 
     // Update stock
     for (const item of items) {
-      await supabaseAdmin
+      const { data: currentProduct } = await supabaseAdmin
         .from('products')
-        .update({ 
-          stock_quantity: supabaseAdmin.raw(`stock_quantity - ${item.quantity}`)
-        })
+        .select('stock')
         .eq('id', item.productId)
+        .single()
+      
+      if (currentProduct) {
+        await supabaseAdmin
+          .from('products')
+          .update({ 
+            stock: currentProduct.stock - item.quantity
+          })
+          .eq('id', item.productId)
+      }
     }
 
     return successResponse({
