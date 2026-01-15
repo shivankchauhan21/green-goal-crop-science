@@ -10,11 +10,12 @@ import { LoginModal } from '@/components/LoginModal'
 import { OrderSuccess } from '@/components/OrderSuccess'
 import { OrderDrawer } from '@/components/OrderDrawer'
 import { Footer } from '@/components/Footer'
+import RunningBanner from '@/components/RunningBanner'
 import { Order } from '@/lib/data'
 import { useTranslation } from '@/lib/translations'
 import { useAppSelector, useAppDispatch } from '@/lib/store/hooks'
 import { logout } from '@/lib/store/slices/authSlice'
-import { addToCart, updateQuantity } from '@/lib/store/slices/cartSlice'
+import { addToCart, updateQuantity, clearCart } from '@/lib/store/slices/cartSlice'
 import { 
   setCartOpen, 
   setLoginModalOpen, 
@@ -150,6 +151,7 @@ export default function HomePage() {
   }
 
   const handleLogout = () => {
+    dispatch(clearCart())
     dispatch(logout())
   }
 
@@ -193,6 +195,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <RunningBanner />
       <EcomHeader
         cartCount={cartCount}
         onCartClick={() => dispatch(setCartOpen(true))}
@@ -207,12 +210,11 @@ export default function HomePage() {
       <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
         {/* Featured Products Carousel */}
         <section className="mb-8">
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-4">{labels.featuredProducts}</h2>
           <ProductCarousel />
         </section>
 
         {/* Category Filter */}
-        <section className="mb-6">
+        {/* <section className="mb-6">
           <div className="flex flex-wrap gap-2">
             {categories.map(category => (
               <button
@@ -228,7 +230,7 @@ export default function HomePage() {
               </button>
             ))}
           </div>
-        </section>
+        </section> */}
 
         {/* All Products */}
         <section>

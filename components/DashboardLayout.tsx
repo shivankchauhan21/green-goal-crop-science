@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { LogOut, Menu, X, ShoppingCart, User } from 'lucide-react'
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks'
 import { logout } from '@/lib/store/slices/authSlice'
+import { clearCart } from '@/lib/store/slices/cartSlice'
 
 interface DashboardLayoutProps {
   children: React.ReactNode
@@ -37,6 +38,7 @@ export function DashboardLayout({
   }, [isAuthenticated, router])
 
   const handleLogout = () => {
+    dispatch(clearCart())
     dispatch(logout())
     router.push('/auth')
   }

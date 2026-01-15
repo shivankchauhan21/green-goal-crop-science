@@ -3,11 +3,10 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Star, Plus, Minus } from 'lucide-react'
-import { Product, products } from '@/lib/data'
+import { ApiProduct } from '@/lib/api/products'
 import { EcomHeader } from '@/components/EcomHeader'
 import { ShoppingCart } from '@/components/ShoppingCart'
 import { OrderSuccess } from '@/components/OrderSuccess'
-import { getCategoryLabel } from '@/lib/utils'
 import { useTranslation } from '@/lib/translations'
 import { useAppSelector, useAppDispatch } from '@/lib/store/hooks'
 import { logout } from '@/lib/store/slices/authSlice'
@@ -19,7 +18,7 @@ import {
 } from '@/lib/store/slices/uiSlice'
 
 interface ProductPageClientProps {
-  product: Product
+  product: ApiProduct
 }
 
 export default function ProductPageClient({ product }: ProductPageClientProps) {
@@ -31,6 +30,7 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
   const { isCartOpen, showOrderSuccess, lastOrderId, searchTerm } = useAppSelector(state => state.ui)
   
   const [showAllDescription, setShowAllDescription] = useState(false)
+  const [selectedImage, setSelectedImage] = useState(0)
 
   const labels = {
     lowStock: t.products.lowStock,
@@ -43,10 +43,10 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
     relatedProducts: t.products.relatedProducts
   }
 
-  const relatedProducts = products.filter(p => 
-    product.relatedProducts?.includes(p.id) || 
-    (p.category === product.category && p.id !== product.id)
-  ).slice(0, 3)
+  const images = product.images || []
+  const cartQuantity = cart.find(item => item.productId === product.id)?.quantity || 0
+  const stockStatus = product.stock <= 5 ? labels.lowStock : labels.inStock
+  const stockColor = product.stock <= 5 ? 'text-red-600' : 'text-green-600'
 
   const handleAddToCart = (productId: string) => {
     dispatch(addToCart(productId))
@@ -64,14 +64,12 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
   }
 
   const handleLogout = () => {
+    dispatch(clearCart())
     dispatch(logout())
     router.push('/auth')
   }
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
-  const cartQuantity = cart.find(item => item.productId === product.id)?.quantity || 0
-  const stockStatus = product.stock <= 5 ? labels.lowStock : labels.inStock
-  const stockColor = product.stock <= 5 ? 'text-red-600' : 'text-green-600'
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -97,16 +95,35 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 mb-8">
           <div className="bg-white rounded-lg p-4">
             <img
-              src={product.image}
-              alt={product.name}
-              className="w-full h-64 sm:h-80 lg:h-96 object-cover rounded-lg"
+              src={images[selectedImage]?.image_url || '/placeholder-product.png'}
+              alt={images[selectedImage]?.alt_text || product.name}
+              className="w-full h-64 sm:h-80 lg:h-96 object-cover rounded-lg mb-4"
             />
+            {images.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto">
+                {images.map((img, idx) => (
+                  <button
+                    key={img.id}
+                    onClick={() => setSelectedImage(idx)}
+                    className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all ${
+                      selectedImage === idx ? 'border-primary-600' : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <img
+                      src={img.image_url}
+                      alt={img.alt_text || product.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="space-y-4">
             <div>
               <span className="text-sm text-gray-500 uppercase tracking-wide">
-                {getCategoryLabel(product.category, t)}
+                {product.category.name}
               </span>
               <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">{product.name}</h1>
             </div>
@@ -182,67 +199,13 @@ export default function ProductPageClient({ product }: ProductPageClientProps) {
 
         <div className="bg-white rounded-lg p-6">
           <h2 className="text-xl font-semibold mb-6">{labels.relatedProducts}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {relatedProducts.map(relatedProduct => {
-              const relatedCartQuantity = cart.find(item => item.productId === relatedProduct.id)?.quantity || 0
-              
-              return (
-                <div
-                  key={relatedProduct.id}
-                  className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
-                >
-                  <div 
-                    onClick={() => router.push(`/product/${relatedProduct.id}`)}
-                    className="cursor-pointer"
-                  >
-                    <img
-                      src={relatedProduct.image}
-                      alt={relatedProduct.name}
-                      className="w-full h-32 object-cover rounded-lg mb-3"
-                    />
-                    <h3 className="font-medium text-gray-900 mb-1 line-clamp-2">{relatedProduct.name}</h3>
-                    <p className="text-sm text-gray-600 mb-2">{getCategoryLabel(relatedProduct.category, t)}</p>
-                    <p className="text-lg font-bold text-primary-600">₹{relatedProduct.price}</p>
-                  </div>
-                  
-                  <div className="mt-3" onClick={(e) => e.stopPropagation()}>
-                    {relatedCartQuantity > 0 ? (
-                      <div className="flex items-center justify-between bg-primary-50 rounded-lg p-2">
-                        <button
-                          onClick={() => handleUpdateQuantity(relatedProduct.id, relatedCartQuantity - 1)}
-                          className="p-1 rounded-full bg-white shadow-sm hover:shadow-md"
-                        >
-                          <Minus className="w-3 h-3 text-primary-600" />
-                        </button>
-                        <span className="font-semibold text-primary-600 text-sm">{relatedCartQuantity}</span>
-                        <button
-                          onClick={() => handleUpdateQuantity(relatedProduct.id, relatedCartQuantity + 1)}
-                          className="p-1 rounded-full bg-white shadow-sm hover:shadow-md"
-                        >
-                          <Plus className="w-3 h-3 text-primary-600" />
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => handleAddToCart(relatedProduct.id)}
-                        className="w-full bg-primary-600 text-white py-2 px-3 rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium"
-                      >
-                        {labels.addToCart}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          <p className="text-gray-500 text-center py-8">No related products available</p>
         </div>
       </main>
 
       <ShoppingCart
         cart={cart}
-        products={products}
         onUpdateQuantity={handleUpdateQuantity}
-        onPlaceOrder={handlePlaceOrder}
         isOpen={isCartOpen}
         onClose={() => dispatch(setCartOpen(false))}
       />

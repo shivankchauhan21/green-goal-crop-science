@@ -4,21 +4,18 @@
 @superadminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJzdXBlcmFkbWluLWlkIiwicGhvbmUiOiIrOTE5OTk5OTk5OTk5Iiwicm9sZSI6InN1cGVyYWRtaW4iLCJpYXQiOjE3NjgzMjgzNDYsImV4cCI6MTc2ODkzMzE0Nn0.example
 @couponId = 550e8400-e29b-41d4-a716-446655440001
 
-### 1. Get All Coupons
+### 1. Get All Coupons (No Auth - Public)
 GET {{baseUrl}}/api/coupons
-Authorization: Bearer {{adminToken}}
 
-### 2. Get Coupons with Inactive
+### 2. Get Coupons with Inactive (No Auth - Public)
 GET {{baseUrl}}/api/coupons?includeInactive=true
-Authorization: Bearer {{adminToken}}
 
-### 3. Get Coupons with Pagination
+### 3. Get Coupons with Pagination (No Auth - Public)
 GET {{baseUrl}}/api/coupons?page=1&limit=10
-Authorization: Bearer {{adminToken}}
 
-### 4. Create Percentage Coupon (Admin)
+### 4. Create Percentage Coupon (Superadmin)
 POST {{baseUrl}}/api/coupons
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{superadminToken}}
 Content-Type: application/json
 
 {
@@ -32,9 +29,9 @@ Content-Type: application/json
   "validUntil": "2024-12-31T23:59:59Z"
 }
 
-### 5. Create Fixed Discount Coupon
+### 5. Create Fixed Discount Coupon (Superadmin)
 POST {{baseUrl}}/api/coupons
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{superadminToken}}
 Content-Type: application/json
 
 {
@@ -45,9 +42,9 @@ Content-Type: application/json
   "minOrderAmount": 200
 }
 
-### 6. Create Limited Time Coupon
+### 6. Create Limited Time Coupon (Superadmin)
 POST {{baseUrl}}/api/coupons
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{superadminToken}}
 Content-Type: application/json
 
 {
@@ -60,13 +57,12 @@ Content-Type: application/json
   "usageLimit": 50
 }
 
-### 7. Get Specific Coupon
+### 7. Get Specific Coupon (No Auth - Public)
 GET {{baseUrl}}/api/coupons/{{couponId}}
-Authorization: Bearer {{adminToken}}
 
-### 8. Update Coupon
+### 8. Update Coupon (Superadmin)
 PUT {{baseUrl}}/api/coupons/{{couponId}}
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{superadminToken}}
 Content-Type: application/json
 
 {
@@ -75,18 +71,18 @@ Content-Type: application/json
   "usageLimit": 200
 }
 
-### 9. Deactivate Coupon
+### 9. Deactivate Coupon (Superadmin)
 PUT {{baseUrl}}/api/coupons/{{couponId}}
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{superadminToken}}
 Content-Type: application/json
 
 {
   "isActive": false
 }
 
-### 10. Activate Coupon
+### 10. Activate Coupon (Superadmin)
 PUT {{baseUrl}}/api/coupons/{{couponId}}
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{superadminToken}}
 Content-Type: application/json
 
 {
@@ -97,16 +93,15 @@ Content-Type: application/json
 DELETE {{baseUrl}}/api/coupons/{{couponId}}
 Authorization: Bearer {{superadminToken}}
 
-### 12. Test Invalid Coupon ID
+### 12. Test Invalid Coupon ID (No Auth - Public)
 GET {{baseUrl}}/api/coupons/invalid-id
-Authorization: Bearer {{adminToken}}
 
 ### 13. Test Unauthorized Access
 GET {{baseUrl}}/api/coupons
 
-### 14. Test Duplicate Coupon Code
+### 14. Test Duplicate Coupon Code (Superadmin)
 POST {{baseUrl}}/api/coupons
-Authorization: Bearer {{adminToken}}
+Authorization: Bearer {{superadminToken}}
 Content-Type: application/json
 
 {
@@ -141,8 +136,8 @@ Content-Type: application/json
 # - isActive: Enable/disable coupon
 
 # Role Permissions:
-# - Admin: Can create, read, and update coupons
-# - Superadmin: Full access including delete
+# - GET: Public (no authentication required)
+# - POST/PUT/DELETE: Superadmin only
 
 # Business Rules:
 # - Coupon codes are unique and case-insensitive

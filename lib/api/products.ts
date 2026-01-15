@@ -48,5 +48,9 @@ export const productsApi = {
     const endpoint = queryString ? `/products?${queryString}` : '/products'
     
     return await apiClient.get(endpoint)
+  },
+
+  getProductById: async (productId: string): Promise<ApiResult<ApiProduct>> => {
+    return await apiClient.get(`/products/${productId}`)
   }
 }

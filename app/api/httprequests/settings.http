@@ -1,0 +1,188 @@
+### Settings API Tests
+@baseUrl = http://localhost:3000
+@superadminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJzdXBlcmFkbWluLWlkIiwicGhvbmUiOiIrOTE5OTk5OTk5OTk5Iiwicm9sZSI6InN1cGVyYWRtaW4iLCJpYXQiOjE3NjgzMjgzNDYsImV4cCI6MTc2ODkzMzE0Nn0.example
+@settingId = 550e8400-e29b-41d4-a716-446655440001
+
+### 1. Get All Settings (No Auth - Public)
+GET {{baseUrl}}/api/settings
+
+### 2. Get Active Settings Only
+GET {{baseUrl}}/api/settings?activeOnly=true
+
+### 3. Get Settings by Category
+GET {{baseUrl}}/api/settings?category=homepage_banner
+
+### 4. Get All Settings Including Inactive
+GET {{baseUrl}}/api/settings?activeOnly=false
+
+### 5. Create Sale Banner Setting (Superadmin)
+POST {{baseUrl}}/api/settings
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "key": "sale_banner",
+  "value": {
+    "text": "10% OFF on all orders above ₹500",
+    "backgroundColor": "#ff0000",
+    "textColor": "#ffffff",
+    "showIcon": true,
+    "link": "/products"
+  },
+  "category": "banner",
+  "description": "Main sale banner displayed on homepage"
+}
+
+### 6. Create Business Setting
+POST {{baseUrl}}/api/settings
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "key": "min_order_amount",
+  "value": {
+    "amount": 500,
+    "currency": "INR"
+  },
+  "category": "business",
+  "description": "Minimum order amount required for checkout"
+}
+
+### 7. Create Maintenance Mode Setting
+POST {{baseUrl}}/api/settings
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "key": "maintenance_mode",
+  "value": {
+    "enabled": false,
+    "message": "We are currently under maintenance. Please check back soon.",
+    "estimatedTime": "2 hours"
+  },
+  "category": "system",
+  "description": "Enable/disable maintenance mode"
+}
+
+### 8. Create Notification Setting
+POST {{baseUrl}}/api/settings
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "key": "whatsapp_notifications",
+  "value": {
+    "enabled": true,
+    "orderConfirmation": true,
+    "orderDelivered": true,
+    "paymentReminder": false
+  },
+  "category": "notification",
+  "description": "WhatsApp notification preferences"
+}
+
+### 9. Get Specific Setting (No Auth - Public)
+GET {{baseUrl}}/api/settings/{{settingId}}
+
+### 10. Update Banner Setting (Superadmin)
+PUT {{baseUrl}}/api/settings/{{settingId}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "value": {
+    "text": "MEGA SALE - 20% OFF on all products",
+    "backgroundColor": "#10b981",
+    "textColor": "#ffffff",
+    "showIcon": true,
+    "link": "/products"
+  }
+}
+
+### 11. Update Setting Description
+PUT {{baseUrl}}/api/settings/{{settingId}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "description": "Updated description for the setting"
+}
+
+### 12. Deactivate Setting
+PUT {{baseUrl}}/api/settings/{{settingId}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### 13. Activate Setting
+PUT {{baseUrl}}/api/settings/{{settingId}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "isActive": true
+}
+
+### 14. Delete Setting (Superadmin)
+DELETE {{baseUrl}}/api/settings/{{settingId}}
+Authorization: Bearer {{superadminToken}}
+
+### 15. Test Invalid Setting ID
+GET {{baseUrl}}/api/settings/invalid-id
+
+### 16. Test Unauthorized Create (No Token)
+POST {{baseUrl}}/api/settings
+Content-Type: application/json
+
+{
+  "key": "test_setting",
+  "value": {"test": true},
+  "category": "test"
+}
+
+### 17. Test Duplicate Key
+POST {{baseUrl}}/api/settings
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "key": "sale_banner",
+  "value": {"text": "Duplicate test"},
+  "category": "banner"
+}
+
+###
+
+# How to use:
+# 1. Login via auth API to get superadmin token
+# 2. Paste token after @superadminToken
+# 3. Create a setting using request #5 and copy settingId from response
+# 4. Paste settingId after @settingId = 
+# 5. Test various setting operations
+
+# Setting Structure:
+# - key: Unique identifier (e.g., 'sale_banner', 'min_order_amount')
+# - value: JSONB object (can store any JSON structure)
+# - category: Group settings (banner, business, system, notification, ui)
+# - description: What this setting does
+# - isActive: Enable/disable setting
+
+# Common Categories:
+# - banner: UI banners and promotional messages
+# - business: Business rules (min order, delivery charges)
+# - system: System-level settings (maintenance mode)
+# - notification: Notification preferences
+# - ui: UI configurations
+
+# Role Permissions:
+# - GET: Public (no authentication required)
+# - POST/PUT/DELETE: Superadmin only
+
+# Example Value Structures:
+# Banner: {"text": "...", "backgroundColor": "#...", "textColor": "#...", "showIcon": true}
+# Business: {"amount": 500, "currency": "INR"}
+# System: {"enabled": false, "message": "..."}
+# Notification: {"enabled": true, "orderConfirmation": true}

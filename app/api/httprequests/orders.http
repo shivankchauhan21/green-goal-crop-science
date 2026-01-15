@@ -1,0 +1,209 @@
+### Orders API Tests
+@baseUrl = http://localhost:3000
+@userToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMjAiLCJwaG9uZSI6Iis5MTAwMDAwMDAwMDAiLCJyb2xlIjoidXNlciIsImlhdCI6MTc2ODQzMTYzOCwiZXhwIjoxNzY5MDM2NDM4fQ.YjP3WkJmBJXULzrxy4q3eQ4X8dtgsQDVisho-XBBJ5g
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJhZG1pbi1pZCIsInBob25lIjoiKzkxMTExMTExMTExMSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc2ODMyODM0NiwiZXhwIjoxNzY4OTMzMTQ2fQ.example
+@superadminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJzdXBlcmFkbWluLWlkIiwicGhvbmUiOiIrOTE5OTk5OTk5OTk5Iiwicm9sZSI6InN1cGVyYWRtaW4iLCJpYXQiOjE3NjgzMjgzNDYsImV4cCI6MTc2ODkzMzE0Nn0.example
+@orderId = 550e8400-e29b-41d4-a716-446655440001
+@userId = 550e8400-e29b-41d4-a716-446655440002
+@productId1 = 550e8400-e29b-41d4-a716-446655440003
+@productId2 = 550e8400-e29b-41d4-a716-446655440004
+
+### 1. Get All Orders (User - Own Orders Only)
+GET {{baseUrl}}/api/orders
+Authorization: Bearer {{userToken}}
+
+### 2. Get Orders with Pagination (User)
+GET {{baseUrl}}/api/orders?page=1&limit=5
+Authorization: Bearer {{userToken}}
+
+### 3. Get Orders by Status (User)
+GET {{baseUrl}}/api/orders?status=PLACED
+Authorization: Bearer {{userToken}}
+
+### 4. Get All Orders (Admin - All Orders)
+GET {{baseUrl}}/api/orders
+Authorization: Bearer {{adminToken}}
+
+### 5. Get Orders for Specific User (Admin)
+GET {{baseUrl}}/api/orders?userId={{userId}}
+Authorization: Bearer {{adminToken}}
+
+### 6. Get Orders by Status (Admin)
+GET {{baseUrl}}/api/orders?status=CONFIRMED
+Authorization: Bearer {{adminToken}}
+
+### 7. Create Order (User)
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    {
+      "productId": "{{productId1}}",
+      "quantity": 2
+    },
+    {
+      "productId": "{{productId2}}",
+      "quantity": 1
+    }
+  ],
+  "deliveryAddress": {
+    "name": "John Doe",
+    "phone": "+919876543210",
+    "addressLine1": "123 Main Street",
+    "addressLine2": "Near City Mall",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "pincode": "400001"
+  },
+  "notes": "Please deliver before 5 PM"
+}
+
+### 8. Create Order on Behalf of User (Admin)
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "items": [
+    {
+      "productId": "{{productId1}}",
+      "quantity": 3
+    }
+  ],
+  "deliveryAddress": {
+    "name": "Customer Name",
+    "phone": "+919876543210",
+    "addressLine1": "456 Shop Street",
+    "city": "Delhi",
+    "state": "Delhi",
+    "pincode": "110001"
+  },
+  "notes": "Order placed by sales admin"
+}
+
+### 9. Get Specific Order (User)
+GET {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{userToken}}
+
+### 10. Get Specific Order (Admin)
+GET {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{adminToken}}
+
+### 11. Update Order Status to CONFIRMED (Admin)
+PUT {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "CONFIRMED"
+}
+
+### 12. Update Order Status to PACKED (Admin)
+PUT {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "PACKED"
+}
+
+### 13. Update Order Status to BILLED (Admin)
+PUT {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "BILLED"
+}
+
+### 14. Update Order Status to OUT_FOR_DELIVERY (Admin)
+PUT {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "OUT_FOR_DELIVERY"
+}
+
+### 15. Update Order Status to DELIVERED (Admin)
+PUT {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "DELIVERED"
+}
+
+### 16. Update Order Notes (Admin)
+PUT {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "notes": "Updated delivery instructions"
+}
+
+### 17. Cancel Order (User)
+DELETE {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{userToken}}
+
+### 18. Cancel Order (Admin)
+DELETE {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{adminToken}}
+
+### 19. Test Invalid Order ID
+GET {{baseUrl}}/api/orders/invalid-id
+Authorization: Bearer {{userToken}}
+
+### 20. Test Unauthorized Access (No Token)
+GET {{baseUrl}}/api/orders
+
+### 21. Test User Accessing Another User's Order
+GET {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{userToken}}
+
+###
+
+# How to use:
+# 1. Login via auth API to get user, admin, and superadmin tokens
+# 2. Paste tokens after @userToken, @adminToken, @superadminToken
+# 3. Get product IDs from products API and paste after @productId1, @productId2
+# 4. Create an order using request #7 and copy orderId from response
+# 5. Paste orderId after @orderId = 
+# 6. Test various order operations
+
+# Order Status Flow:
+# PLACED → CONFIRMED → PACKED → BILLED → OUT_FOR_DELIVERY → DELIVERED
+# Any status can be changed to CANCELLED (except DELIVERED)
+
+# Role Permissions:
+# - User: Can create orders, view own orders, cancel own orders (before delivery)
+# - Admin: Can view all orders, create orders for users, update order status
+# - Superadmin: Full access to all order operations
+
+# Order Fields:
+# - items: Array of {productId, quantity}
+# - deliveryAddress: Object with name, phone, address details
+# - notes: Optional delivery instructions
+# - userId: (Admin only) Create order for specific user
+
+# Business Rules:
+# - Order must have at least one item
+# - Product stock is validated before order creation
+# - Stock is deducted on order creation
+# - Stock is restored on order cancellation
+# - Cannot cancel orders that are OUT_FOR_DELIVERY or DELIVERED
+# - Cannot update CANCELLED or DELIVERED orders
+# - Users can only access their own orders
+# - Admins can access all orders
+
+# Response Includes:
+# - Order details with order_number
+# - User information
+# - Admin information (if order placed by admin)
+# - Order items with product details
+# - Coupon details (if coupon was applied)
+# - Delivery OTP (for delivery verification)

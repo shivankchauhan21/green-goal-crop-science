@@ -209,14 +209,12 @@ export default function OrdersPage() {
                         +{order.order_items.length - 2} more items
                       </p>
                     )}
-                    {order.coupon_code && (
+                    {order.coupon_code && order.discount_amount && order.discount_amount > 0 && (
                       <div className="pt-2 border-t border-gray-100">
                         <div className="flex items-center space-x-1 text-green-600">
                           <Tag className="w-3 h-3" />
                           <span className="text-xs font-medium">{order.coupon_code}</span>
-                          {order.discount_amount && (
-                            <span className="text-xs">(-₹{order.discount_amount.toFixed(2)})</span>
-                          )}
+                          <span className="text-xs">(-₹{order.discount_amount.toFixed(2)})</span>
                         </div>
                       </div>
                     )}
@@ -322,13 +320,13 @@ export default function OrdersPage() {
                       <span>Subtotal</span>
                       <span>₹{selectedOrder.subtotal.toLocaleString()}</span>
                     </div>
-                    {selectedOrder.discount_amount && selectedOrder.discount_amount > 0 && (
+                    {(selectedOrder.discount_amount ?? 0) > 0 && (
                       <div className="flex justify-between text-sm text-green-600">
                         <div className="flex items-center space-x-1">
                           <Tag className="w-3 h-3" />
                           <span>Discount {selectedOrder.coupon_code && `(${selectedOrder.coupon_code})`}</span>
                         </div>
-                        <span>- ₹{selectedOrder.discount_amount.toFixed(2)}</span>
+                        <span>- ₹{selectedOrder.discount_amount!.toFixed(2)}</span>
                       </div>
                     )}
                     <div className="flex justify-between text-sm text-gray-600">
