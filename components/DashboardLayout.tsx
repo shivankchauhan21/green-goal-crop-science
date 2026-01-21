@@ -27,9 +27,14 @@ export function DashboardLayout({
   onProfileClick
 }: DashboardLayoutProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const router = useRouter()
   const dispatch = useAppDispatch()
   const { isAuthenticated, userRole } = useAppSelector(state => state.auth)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -44,6 +49,7 @@ export function DashboardLayout({
   }
 
   const getRoleDisplay = () => {
+    if (!mounted) return ''
     switch (userRole) {
       case 'superadmin': return 'Super Admin'
       case 'admin': return 'Sales Admin'

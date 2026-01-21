@@ -2,22 +2,26 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { User, MapPin, Phone, Mail, Edit, Package } from 'lucide-react'
+import { User, MapPin, Phone, Mail, Edit, Package, LayoutDashboard, MapPinned } from 'lucide-react'
 import { useAppSelector } from '@/lib/store/hooks'
 import { useTranslation } from '@/lib/translations'
 import { apiClient } from '@/lib/api-client'
+import { zonesApi, Zone } from '@/lib/api/zones'
 
 export default function ProfilePage() {
   const router = useRouter()
   const { t } = useTranslation()
-  const { isAuthenticated } = useAppSelector(state => state.auth)
+  const { isAuthenticated, userRole } = useAppSelector(state => state.auth)
   const [isEditing, setIsEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [zones, setZones] = useState<Zone[]>([])
+  const [selectingZone, setSelectingZone] = useState(false)
   const [profile, setProfile] = useState({
     name: '',
     phone: '',
     email: '',
+    role: '',
     address: {
       street: '',
       city: '',
@@ -25,6 +29,7 @@ export default function ProfilePage() {
       pincode: '',
       landmark: ''
     },
+    zone: null as { id: string; name: string } | null,
     orderCount: 0
   })
   const [originalProfile, setOriginalProfile] = useState(profile)
@@ -35,6 +40,7 @@ export default function ProfilePage() {
       return
     }
     fetchProfile()
+    fetchZones()
   }, [isAuthenticated, router])
 
   const fetchProfile = async () => {
@@ -47,6 +53,7 @@ export default function ProfilePage() {
           name: response.data.user.name || '',
           phone: response.data.user.phone || '',
           email: response.data.user.email || '',
+          role: response.data.user.role || '',
           address: response.data.user.address || {
             street: '',
             city: '',
@@ -54,6 +61,7 @@ export default function ProfilePage() {
             pincode: '',
             landmark: ''
           },
+          zone: response.data.user.zone || null,
           orderCount: response.data.user.orderCount || 0
         }
         setProfile(userData)
@@ -63,6 +71,35 @@ export default function ProfilePage() {
       console.error('Failed to fetch profile:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchZones = async () => {
+    try {
+      const response = await zonesApi.getZones()
+      if (response.success) {
+        setZones(response.data.zones)
+      }
+    } catch (error) {
+      console.error('Failed to fetch zones:', error)
+    }
+  }
+
+  const handleZoneSelect = async (zoneId: string) => {
+    try {
+      setSelectingZone(true)
+      const response = await zonesApi.selectZone(zoneId)
+      
+      if (response.success) {
+        await fetchProfile()
+      } else {
+        alert(response.error || 'Failed to select zone')
+      }
+    } catch (error) {
+      console.error('Failed to select zone:', error)
+      alert('Failed to select zone')
+    } finally {
+      setSelectingZone(false)
     }
   }
 
@@ -135,6 +172,17 @@ export default function ProfilePage() {
               </div>
               <h2 className="text-xl font-semibold text-gray-900 mb-1">{profile.name}</h2>
               <p className="text-sm text-gray-500">{profile.phone}</p>
+              
+              {(userRole === 'admin' || userRole === 'superadmin') && (
+                <button
+                  onClick={() => router.push(userRole === 'superadmin' ? '/dashboard/superadmin' : '/dashboard/admin')}
+                  className="mt-4 w-full btn-primary flex items-center justify-center space-x-2"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  <span>Go to Dashboard</span>
+                </button>
+              )}
+              
               <div className="mt-4 pt-4 border-t">
                 <div className="flex items-center justify-center space-x-4 text-sm text-gray-600">
                   <div className="flex items-center space-x-2">
@@ -169,6 +217,37 @@ export default function ProfilePage() {
               <div className="p-6 space-y-6">
                 {/* Personal Information */}
                 <div className="space-y-4">
+                  {/* Zone Selection - Only for users */}
+                  {profile.role === 'user' && (
+                    <div className="pb-4 border-b">
+                      <label className="block text-sm font-medium text-gray-500 mb-1 flex items-center space-x-2">
+                        <MapPinned className="w-4 h-4" />
+                        <span>Zone</span>
+                      </label>
+                      {profile.zone ? (
+                        <div className="bg-gray-50 px-3 py-2 rounded-md border">
+                          <p className="text-gray-900 font-medium">{profile.zone.name}</p>
+                          <p className="text-xs text-gray-500 mt-1">Zone cannot be changed once assigned</p>
+                        </div>
+                      ) : (
+                        <div>
+                          <select
+                            value=""
+                            onChange={(e) => handleZoneSelect(e.target.value)}
+                            disabled={selectingZone}
+                            className="input-field disabled:opacity-50"
+                          >
+                            <option value="">Select your zone</option>
+                            {zones.map(zone => (
+                              <option key={zone.id} value={zone.id}>{zone.name}</option>
+                            ))}
+                          </select>
+                          <p className="text-xs text-gray-500 mt-1">You can only select zone once</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-500 mb-1">

@@ -1,209 +1,129 @@
-### Orders API Tests
-@baseUrl = http://localhost:3000
-@userToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMjAiLCJwaG9uZSI6Iis5MTAwMDAwMDAwMDAiLCJyb2xlIjoidXNlciIsImlhdCI6MTc2ODQzMTYzOCwiZXhwIjoxNzY5MDM2NDM4fQ.YjP3WkJmBJXULzrxy4q3eQ4X8dtgsQDVisho-XBBJ5g
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJhZG1pbi1pZCIsInBob25lIjoiKzkxMTExMTExMTExMSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc2ODMyODM0NiwiZXhwIjoxNzY4OTMzMTQ2fQ.example
-@superadminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJzdXBlcmFkbWluLWlkIiwicGhvbmUiOiIrOTE5OTk5OTk5OTk5Iiwicm9sZSI6InN1cGVyYWRtaW4iLCJpYXQiOjE3NjgzMjgzNDYsImV4cCI6MTc2ODkzMzE0Nn0.example
-@orderId = 550e8400-e29b-41d4-a716-446655440001
-@userId = 550e8400-e29b-41d4-a716-446655440002
-@productId1 = 550e8400-e29b-41d4-a716-446655440003
-@productId2 = 550e8400-e29b-41d4-a716-446655440004
+### Orders API Testing
 
-### 1. Get All Orders (User - Own Orders Only)
-GET {{baseUrl}}/api/orders
+# Variables
+@baseUrl = http://localhost:3000/api
+@userToken = your_user_jwt_token_here
+@adminToken = your_admin_jwt_token_here
+@superadminToken = your_superadmin_jwt_token_here
+
+### 1. User gets their own orders
+GET {{baseUrl}}/users/orders
 Authorization: Bearer {{userToken}}
 
-### 2. Get Orders with Pagination (User)
-GET {{baseUrl}}/api/orders?page=1&limit=5
+### 2. User gets their orders with status filter
+GET {{baseUrl}}/users/orders?status=DELIVERED
 Authorization: Bearer {{userToken}}
 
-### 3. Get Orders by Status (User)
-GET {{baseUrl}}/api/orders?status=PLACED
+### 3. User gets their orders with pagination
+GET {{baseUrl}}/users/orders?page=1&limit=5
 Authorization: Bearer {{userToken}}
 
-### 4. Get All Orders (Admin - All Orders)
-GET {{baseUrl}}/api/orders
+### 4. Admin gets orders they created (all users they served)
+GET {{baseUrl}}/users/orders
 Authorization: Bearer {{adminToken}}
 
-### 5. Get Orders for Specific User (Admin)
-GET {{baseUrl}}/api/orders?userId={{userId}}
+### 5. Admin gets orders they created for specific user
+GET {{baseUrl}}/users/orders?userId=user_uuid_here
 Authorization: Bearer {{adminToken}}
 
-### 6. Get Orders by Status (Admin)
-GET {{baseUrl}}/api/orders?status=CONFIRMED
+### 6. Admin gets orders they created with status filter
+GET {{baseUrl}}/users/orders?status=PLACED
 Authorization: Bearer {{adminToken}}
 
-### 7. Create Order (User)
-POST {{baseUrl}}/api/orders
+### 7. Superadmin gets all orders
+GET {{baseUrl}}/users/orders
+Authorization: Bearer {{superadminToken}}
+
+### 8. Superadmin gets orders by specific user
+GET {{baseUrl}}/users/orders?userId=user_uuid_here
+Authorization: Bearer {{superadminToken}}
+
+### 9. Superadmin gets orders by specific admin
+GET {{baseUrl}}/users/orders?adminId=admin_uuid_here
+Authorization: Bearer {{superadminToken}}
+
+### 10. Superadmin gets orders with multiple filters
+GET {{baseUrl}}/users/orders?userId=user_uuid_here&status=DELIVERED&page=1&limit=10
+Authorization: Bearer {{superadminToken}}
+
+### 11. User creates their own order
+POST {{baseUrl}}/users/orders
 Authorization: Bearer {{userToken}}
 Content-Type: application/json
 
 {
   "items": [
     {
-      "productId": "{{productId1}}",
+      "productId": "product_uuid_here",
       "quantity": 2
-    },
+    }
+  ],
+  "deliveryAddress": "123 Main St, City, State - 12345",
+  "notes": "Please deliver in the morning",
+  "couponCode": "NEW10"
+}
+
+### 12. Admin creates order for a user
+POST {{baseUrl}}/users/orders
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "items": [
     {
-      "productId": "{{productId2}}",
+      "productId": "product_uuid_here",
       "quantity": 1
     }
   ],
-  "deliveryAddress": {
-    "name": "John Doe",
-    "phone": "+919876543210",
-    "addressLine1": "123 Main Street",
-    "addressLine2": "Near City Mall",
-    "city": "Mumbai",
-    "state": "Maharashtra",
-    "pincode": "400001"
-  },
-  "notes": "Please deliver before 5 PM"
+  "deliveryAddress": "456 Oak Ave, City, State - 67890",
+  "notes": "Order placed by admin for customer",
+  "userId": "target_user_uuid_here"
 }
 
-### 8. Create Order on Behalf of User (Admin)
-POST {{baseUrl}}/api/orders
-Authorization: Bearer {{adminToken}}
+### 13. Superadmin creates order for a user
+POST {{baseUrl}}/users/orders
+Authorization: Bearer {{superadminToken}}
 Content-Type: application/json
 
 {
-  "userId": "{{userId}}",
   "items": [
     {
-      "productId": "{{productId1}}",
+      "productId": "product_uuid_here",
       "quantity": 3
     }
   ],
-  "deliveryAddress": {
-    "name": "Customer Name",
-    "phone": "+919876543210",
-    "addressLine1": "456 Shop Street",
-    "city": "Delhi",
-    "state": "Delhi",
-    "pincode": "110001"
-  },
-  "notes": "Order placed by sales admin"
+  "deliveryAddress": "789 Pine St, City, State - 54321",
+  "notes": "Order placed by superadmin",
+  "userId": "target_user_uuid_here",
+  "couponCode": "SAVE20"
 }
 
-### 9. Get Specific Order (User)
-GET {{baseUrl}}/api/orders/{{orderId}}
+### 14. User tries to create order for another user (should fail)
+POST {{baseUrl}}/users/orders
 Authorization: Bearer {{userToken}}
-
-### 10. Get Specific Order (Admin)
-GET {{baseUrl}}/api/orders/{{orderId}}
-Authorization: Bearer {{adminToken}}
-
-### 11. Update Order Status to CONFIRMED (Admin)
-PUT {{baseUrl}}/api/orders/{{orderId}}
-Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
-  "status": "CONFIRMED"
+  "items": [
+    {
+      "productId": "product_uuid_here",
+      "quantity": 1
+    }
+  ],
+  "deliveryAddress": "123 Main St, City, State - 12345",
+  "userId": "another_user_uuid_here"
 }
 
-### 12. Update Order Status to PACKED (Admin)
-PUT {{baseUrl}}/api/orders/{{orderId}}
-Authorization: Bearer {{adminToken}}
-Content-Type: application/json
-
-{
-  "status": "PACKED"
-}
-
-### 13. Update Order Status to BILLED (Admin)
-PUT {{baseUrl}}/api/orders/{{orderId}}
-Authorization: Bearer {{adminToken}}
-Content-Type: application/json
-
-{
-  "status": "BILLED"
-}
-
-### 14. Update Order Status to OUT_FOR_DELIVERY (Admin)
-PUT {{baseUrl}}/api/orders/{{orderId}}
-Authorization: Bearer {{adminToken}}
-Content-Type: application/json
-
-{
-  "status": "OUT_FOR_DELIVERY"
-}
-
-### 15. Update Order Status to DELIVERED (Admin)
-PUT {{baseUrl}}/api/orders/{{orderId}}
-Authorization: Bearer {{adminToken}}
-Content-Type: application/json
-
-{
-  "status": "DELIVERED"
-}
-
-### 16. Update Order Notes (Admin)
-PUT {{baseUrl}}/api/orders/{{orderId}}
-Authorization: Bearer {{adminToken}}
-Content-Type: application/json
-
-{
-  "notes": "Updated delivery instructions"
-}
-
-### 17. Cancel Order (User)
-DELETE {{baseUrl}}/api/orders/{{orderId}}
-Authorization: Bearer {{userToken}}
-
-### 18. Cancel Order (Admin)
-DELETE {{baseUrl}}/api/orders/{{orderId}}
+### 15. Admin tries to get orders from another admin (should return empty)
+GET {{baseUrl}}/users/orders?adminId=another_admin_uuid_here
 Authorization: Bearer {{adminToken}}
 
-### 19. Test Invalid Order ID
-GET {{baseUrl}}/api/orders/invalid-id
-Authorization: Bearer {{userToken}}
-
-### 20. Test Unauthorized Access (No Token)
-GET {{baseUrl}}/api/orders
-
-### 21. Test User Accessing Another User's Order
-GET {{baseUrl}}/api/orders/{{orderId}}
-Authorization: Bearer {{userToken}}
-
-###
-
-# How to use:
-# 1. Login via auth API to get user, admin, and superadmin tokens
-# 2. Paste tokens after @userToken, @adminToken, @superadminToken
-# 3. Get product IDs from products API and paste after @productId1, @productId2
-# 4. Create an order using request #7 and copy orderId from response
-# 5. Paste orderId after @orderId = 
-# 6. Test various order operations
-
-# Order Status Flow:
-# PLACED → CONFIRMED → PACKED → BILLED → OUT_FOR_DELIVERY → DELIVERED
-# Any status can be changed to CANCELLED (except DELIVERED)
-
-# Role Permissions:
-# - User: Can create orders, view own orders, cancel own orders (before delivery)
-# - Admin: Can view all orders, create orders for users, update order status
-# - Superadmin: Full access to all order operations
-
-# Order Fields:
-# - items: Array of {productId, quantity}
-# - deliveryAddress: Object with name, phone, address details
-# - notes: Optional delivery instructions
-# - userId: (Admin only) Create order for specific user
-
-# Business Rules:
-# - Order must have at least one item
-# - Product stock is validated before order creation
-# - Stock is deducted on order creation
-# - Stock is restored on order cancellation
-# - Cannot cancel orders that are OUT_FOR_DELIVERY or DELIVERED
-# - Cannot update CANCELLED or DELIVERED orders
-# - Users can only access their own orders
-# - Admins can access all orders
-
-# Response Includes:
-# - Order details with order_number
-# - User information
-# - Admin information (if order placed by admin)
-# - Order items with product details
-# - Coupon details (if coupon was applied)
-# - Delivery OTP (for delivery verification)
+### Expected Behaviors:
+# 1-3: User sees only their own orders
+# 4-6: Admin sees only orders where admin_id = their id
+# 7-10: Superadmin sees all orders with optional filtering
+# 11: User order created with user_id = user.id, admin_id = null
+# 12: Admin order created with user_id = target user, admin_id = admin.id
+# 13: Superadmin order created with user_id = target user, admin_id = superadmin.id
+# 14: Should return 403 error
+# 15: Should return empty array (admin can't see other admin's orders)

@@ -49,16 +49,37 @@ export async function POST(request: NextRequest) {
     const { phone, password, name, role, zoneIds } = data
     const admin = authResult.user!
 
+    // Format phone number with +91 prefix if not already present
+    let formattedPhone = phone.trim()
+    if (!formattedPhone.startsWith('+91')) {
+      formattedPhone = formattedPhone.replace(/^[+0]+/, '')
+      formattedPhone = `+91${formattedPhone}`
+    }
+
     // Check permissions
     if (admin.role !== 'superadmin' && (admin.role !== 'admin' || role === 'admin' || role === 'superadmin')) {
       return errorResponse('Insufficient permissions', 403)
+    }
+
+    // Zone validation based on role
+    if (admin.role === 'admin') {
+      // Admin creating user - zone is required and must be single
+      if (!zoneIds || zoneIds.length !== 1) {
+        return errorResponse('Admin must assign exactly one zone to user', 400)
+      }
+    } else if (admin.role === 'superadmin') {
+      // Superadmin creating user/admin
+      if (role === 'user' && zoneIds && zoneIds.length > 1) {
+        return errorResponse('User can only be assigned to one zone', 400)
+      }
+      // Admin can have multiple zones, no restriction
     }
 
     // Check if user exists
     const { data: existingUser } = await supabaseAdmin
       .from('users')
       .select('id')
-      .eq('phone', phone)
+      .eq('phone', formattedPhone)
       .single()
 
     if (existingUser) {
@@ -69,7 +90,7 @@ export async function POST(request: NextRequest) {
     const passwordHash = await bcrypt.hash(password, 12)
     const { data: user, error } = await supabaseAdmin
       .from('users')
-      .insert({ phone, name, password_hash: passwordHash, role })
+      .insert({ phone: formattedPhone, name, password_hash: passwordHash, role })
       .select('id, phone, name, role')
       .single()
 

@@ -29,9 +29,10 @@ export async function GET(request: NextRequest) {
     const { data: user, error } = await supabaseAdmin
       .from('users')
       .select(`
-        id, name, phone, email, created_at, updated_at,
+        id, name, phone, email, role, created_at, updated_at,
         addresses!left(street, city, state, pincode, landmark),
-        orders!orders_user_id_fkey!left(id)
+        orders!orders_user_id_fkey!left(id),
+        user_zone_join!left(zone_id, zones(id, name))
       `)
       .eq('id', userId)
       .eq('addresses.is_primary', true)
@@ -48,12 +49,17 @@ export async function GET(request: NextRequest) {
         name: user.name,
         phone: user.phone,
         email: user.email || null,
+        role: user.role,
         address: user.addresses?.[0] ? {
           street: user.addresses[0].street,
           city: user.addresses[0].city,
           state: user.addresses[0].state,
           pincode: user.addresses[0].pincode,
           landmark: user.addresses[0].landmark
+        } : null,
+        zone: user.user_zone_join?.[0]?.zones ? {
+          id: user.user_zone_join[0].zones.id,
+          name: user.user_zone_join[0].zones.name
         } : null,
         orderCount: user.orders?.length || 0,
         createdAt: user.created_at,
@@ -148,9 +154,10 @@ export async function PUT(request: NextRequest) {
     const { data: updatedUser, error: fetchError } = await supabaseAdmin
       .from('users')
       .select(`
-        id, name, phone, email, created_at, updated_at,
+        id, name, phone, email, role, created_at, updated_at,
         addresses!left(street, city, state, pincode, landmark),
-        orders!orders_user_id_fkey!left(id)
+        orders!orders_user_id_fkey!left(id),
+        user_zone_join!left(zone_id, zones(id, name))
       `)
       .eq('id', userId)
       .eq('addresses.is_primary', true)
@@ -166,12 +173,17 @@ export async function PUT(request: NextRequest) {
         name: updatedUser.name,
         phone: updatedUser.phone,
         email: updatedUser.email || null,
+        role: updatedUser.role,
         address: updatedUser.addresses?.[0] ? {
           street: updatedUser.addresses[0].street,
           city: updatedUser.addresses[0].city,
           state: updatedUser.addresses[0].state,
           pincode: updatedUser.addresses[0].pincode,
           landmark: updatedUser.addresses[0].landmark
+        } : null,
+        zone: updatedUser.user_zone_join?.[0]?.zones ? {
+          id: updatedUser.user_zone_join[0].zones.id,
+          name: updatedUser.user_zone_join[0].zones.name
         } : null,
         orderCount: updatedUser.orders?.length || 0,
         createdAt: updatedUser.created_at,

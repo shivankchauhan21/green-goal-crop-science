@@ -51,11 +51,15 @@ export interface CreateOrderRequest {
 export const ordersApi = {
   // Get user's orders
   getUserOrders: async (params?: {
+    userId?: string
+    adminId?: string
     status?: string
     page?: number
     limit?: number
   }): Promise<ApiResult<{ orders: ApiOrder[] }>> => {
     const searchParams = new URLSearchParams()
+    if (params?.userId) searchParams.set('userId', params.userId)
+    if (params?.adminId) searchParams.set('adminId', params.adminId)
     if (params?.status) searchParams.set('status', params.status)
     if (params?.page) searchParams.set('page', params.page.toString())
     if (params?.limit) searchParams.set('limit', params.limit.toString())

@@ -14,7 +14,8 @@ const createOrderSchema = {
   items: { required: true },
   deliveryAddress: { required: true },
   notes: { required: false },
-  couponCode: { required: false }
+  couponCode: { required: false },
+  userId: { required: false }
 }
 
 export async function GET(request: NextRequest) {
@@ -26,28 +27,44 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url)
     const userId = searchParams.get('userId')
+    const adminId = searchParams.get('adminId')
     const status = searchParams.get('status')
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '10')
     const offset = (page - 1) * limit
 
     const user = authResult.user!
-    let targetUserId = user.id
-
-    // Admin can query specific user's orders
-    if (userId && (user.role === 'admin' || user.role === 'superadmin')) {
-      targetUserId = userId
-    } else if (userId && user.role === 'user') {
-      return errorResponse('Access denied', 403)
-    }
-
     let query = supabaseAdmin
       .from('orders')
       .select('id, order_number, user_id, admin_id, coupon_id, coupon_code, status, subtotal, discount_amount, tax_amount, total_amount, delivery_address, notes, created_at, updated_at')
-      .eq('user_id', targetUserId)
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1)
 
+    // Role-based filtering
+    if (user.role === 'user') {
+      // Users can only see their own orders
+      query = query.eq('user_id', user.id)
+    } else if (user.role === 'admin') {
+      // Admins can only see orders they created (where admin_id = their id)
+      query = query.eq('admin_id', user.id)
+      
+      // If userId is specified, filter by that user (but still only orders created by this admin)
+      if (userId) {
+        query = query.eq('user_id', userId)
+      }
+    } else if (user.role === 'superadmin') {
+      // Superadmins can see all orders with optional filters
+      if (userId) {
+        query = query.eq('user_id', userId)
+      }
+      if (adminId) {
+        query = query.eq('admin_id', adminId)
+      }
+    } else {
+      return errorResponse('Invalid user role', 403)
+    }
+
+    // Apply status filter if provided
     if (status) {
       query = query.eq('status', status)
     }
@@ -55,13 +72,20 @@ export async function GET(request: NextRequest) {
     const { data: orders, error } = await query
 
     if (error) {
-      console.error('User orders fetch error:', error)
+      console.error('Orders fetch error:', error)
       return errorResponse('Failed to fetch orders', 500)
     }
 
-    // Enrich orders with admin and items data
+    // Enrich orders with related data
     const enrichedOrders = await Promise.all(
       (orders || []).map(async (order) => {
+        // Get user details
+        const { data: userData } = await supabaseAdmin
+          .from('users')
+          .select('id, name, phone')
+          .eq('id', order.user_id)
+          .single()
+
         // Get admin details if exists
         let adminData = null
         if (order.admin_id) {
@@ -92,6 +116,7 @@ export async function GET(request: NextRequest) {
 
         return {
           ...order,
+          user: userData,
           admin: adminData,
           coupon: couponData,
           order_items: items || []
@@ -101,7 +126,7 @@ export async function GET(request: NextRequest) {
 
     return successResponse({ orders: enrichedOrders, page, limit })
   } catch (error) {
-    console.error('User orders API error:', error)
+    console.error('Orders API error:', error)
     return errorResponse('Failed to fetch orders', 500)
   }
 }
@@ -121,8 +146,21 @@ export async function POST(request: NextRequest) {
       return errorResponse(validation.errors.join(', '), 400)
     }
 
-    const { items, deliveryAddress, notes, couponCode } = data
+    const { items, deliveryAddress, notes, couponCode, userId: targetUserId } = data
     const user = authResult.user!
+
+    // Determine order user and admin
+    let orderUserId = user.id
+    let adminId = null
+
+    if (targetUserId && (user.role === 'admin' || user.role === 'superadmin')) {
+      // Admin/Superadmin creating order for another user
+      orderUserId = targetUserId
+      adminId = user.id
+    } else if (targetUserId && user.role === 'user') {
+      return errorResponse('Users cannot create orders for other users', 403)
+    }
+    // If no targetUserId, user is creating order for themselves (adminId remains null)
 
     // Validate items
     if (!Array.isArray(items) || items.length === 0) {
@@ -228,7 +266,8 @@ export async function POST(request: NextRequest) {
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')
       .insert({
-        user_id: user.id,
+        user_id: orderUserId,
+        admin_id: adminId,
         coupon_id: couponId,
         coupon_code: couponCode?.toUpperCase() || null,
         subtotal,

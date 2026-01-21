@@ -25,6 +25,18 @@ export interface ValidateCouponResponse {
   error?: string
 }
 
+export interface CreateCouponRequest {
+  code: string
+  description?: string
+  discountType: 'PERCENTAGE' | 'FIXED'
+  discountValue: number
+  minOrderAmount?: number
+  maxDiscountAmount?: number
+  usageLimit?: number
+  validFrom?: string
+  validUntil?: string
+}
+
 export const couponsApi = {
   // Validate coupon code
   validateCoupon: async (code: string, orderAmount: number): Promise<ApiResult<ValidateCouponResponse>> => {
@@ -132,5 +144,10 @@ export const couponsApi = {
   // Get coupon by ID (admin only)
   getCouponById: async (couponId: string): Promise<ApiResult<Coupon>> => {
     return await apiClient.get(`/coupons/${couponId}`)
+  },
+
+  // Create new coupon (superadmin only)
+  createCoupon: async (couponData: CreateCouponRequest): Promise<ApiResult<Coupon>> => {
+    return await apiClient.post('/coupons', couponData)
   }
 }

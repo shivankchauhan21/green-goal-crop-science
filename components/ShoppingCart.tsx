@@ -9,6 +9,7 @@ import { productsApi, ApiProduct } from '@/lib/api/products'
 interface ShoppingCartProps {
   cart: CartItem[]
   onUpdateQuantity: (productId: string, quantity: number) => void
+  onPlaceOrder?: () => void
   isOpen: boolean
   onClose: () => void
   contextUser?: string
@@ -17,6 +18,7 @@ interface ShoppingCartProps {
 export function ShoppingCart({ 
   cart, 
   onUpdateQuantity, 
+  onPlaceOrder,
   isOpen, 
   onClose,
   contextUser 
@@ -51,8 +53,12 @@ export function ShoppingCart({
   }, [isOpen, cart.length])
 
   const handlePlaceOrder = () => {
-    onClose()
-    router.push('/cart')
+    if (onPlaceOrder) {
+      onPlaceOrder()
+    } else {
+      onClose()
+      router.push('/cart')
+    }
   }
 
   if (!isOpen) return null

@@ -84,9 +84,36 @@ export async function PUT(
     const { name, role, zoneIds } = data
     const admin = authResult.user!
 
+    // Get target user
+    const { data: targetUser } = await supabaseAdmin
+      .from('users')
+      .select('id, role, user_zone_join(zone_id)')
+      .eq('id', userId)
+      .single()
+
+    if (!targetUser) {
+      return errorResponse('User not found', 404)
+    }
+
     // Check permissions
     if (admin.role !== 'superadmin' && role && (role === 'admin' || role === 'superadmin')) {
       return errorResponse('Insufficient permissions', 403)
+    }
+
+    // Zone update validation
+    if (zoneIds !== undefined) {
+      const hasExistingZone = targetUser.user_zone_join && targetUser.user_zone_join.length > 0
+      
+      // User cannot change their own zone once assigned
+      if (admin.id === userId && hasExistingZone) {
+        return errorResponse('Users cannot change their own zone', 403)
+      }
+
+      // Validate zone count based on target user role
+      const finalRole = role || targetUser.role
+      if (finalRole === 'user' && zoneIds.length > 1) {
+        return errorResponse('User can only be assigned to one zone', 400)
+      }
     }
 
     // Update user basic info

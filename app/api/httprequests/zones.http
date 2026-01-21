@@ -1,0 +1,102 @@
+
+@accessToken = accessToken
+
+@userId =
+
+@zoneId = 
+
+@zoneId1 =
+
+@zoneId2 =
+
+### Get all zones (All authenticated users)
+GET http://localhost:3000/api/zones
+Authorization: Bearer {{accessToken}}
+
+###
+
+### Create zone (Superadmin only)
+POST http://localhost:3000/api/zones
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "North Zone",
+  "description": "Northern region coverage"
+}
+
+###
+
+### Get zone by ID (Admin/Superadmin)
+GET http://localhost:3000/api/zones/{{zoneId}}
+Authorization: Bearer {{accessToken}}
+
+###
+
+### Update zone (Superadmin only)
+PUT http://localhost:3000/api/zones/{{zoneId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "North Zone Updated",
+  "description": "Updated description"
+}
+
+###
+
+### Delete zone (Superadmin only)
+DELETE http://localhost:3000/api/zones/{{zoneId}}
+Authorization: Bearer {{accessToken}}
+
+###
+
+### User selects own zone (User only, once)
+POST http://localhost:3000/api/users/profile/zone
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "zoneId": "{{zoneId}}"
+}
+
+###
+
+### Admin creates user with zone (required)
+POST http://localhost:3000/api/users
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "phone": "9876543210",
+  "password": "password123",
+  "name": "Test User",
+  "role": "user",
+  "zoneIds": ["{{zoneId}}"]
+}
+
+###
+
+### Superadmin creates admin with multiple zones
+POST http://localhost:3000/api/users
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "phone": "9876543211",
+  "password": "password123",
+  "name": "Test Admin",
+  "role": "admin",
+  "zoneIds": ["{{zoneId1}}", "{{zoneId2}}"]
+}
+
+###
+
+### Superadmin updates user zones
+PUT http://localhost:3000/api/users/{{userId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "zoneIds": ["{{zoneId}}"]
+}
