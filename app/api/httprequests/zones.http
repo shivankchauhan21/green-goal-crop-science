@@ -15,6 +15,19 @@ Authorization: Bearer {{accessToken}}
 
 ###
 
+### Get zones assigned to specific admin (Superadmin only, or admin for themselves)
+GET http://localhost:3000/api/zones?adminId={{userId}}
+Authorization: Bearer {{accessToken}}
+
+###
+
+### Get admin's own zones (Admin only)
+GET http://localhost:3000/api/zones
+Authorization: Bearer {{accessToken}}
+# Note: When admin calls this, they only see their assigned zones
+
+###
+
 ### Create zone (Superadmin only)
 POST http://localhost:3000/api/zones
 Authorization: Bearer {{accessToken}}
@@ -62,7 +75,7 @@ Content-Type: application/json
 
 ###
 
-### Admin creates user with zone (required)
+### Admin creates user with zone (Admin can only assign to their zones)
 POST http://localhost:3000/api/users
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -74,6 +87,24 @@ Content-Type: application/json
   "role": "user",
   "zoneIds": ["{{zoneId}}"]
 }
+# Note: Admin can only assign users to zones they have access to
+# Will return 403 error if admin tries to assign to unauthorized zone
+
+###
+
+### Admin tries to assign user to unauthorized zone (should fail)
+POST http://localhost:3000/api/users
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "phone": "9876543211",
+  "password": "password123",
+  "name": "Test User 2",
+  "role": "user",
+  "zoneIds": ["unauthorized-zone-id"]
+}
+# Expected: 403 error - "Admin can only assign users to zones they have access to"
 
 ###
 

@@ -14,7 +14,8 @@ export const dynamic = 'force-dynamic'
 const updateUserSchema = {
   name: { required: false },
   role: { required: false, enum: ['user', 'admin', 'superadmin'] },
-  zoneIds: { required: false }
+  zoneIds: { required: false },
+  is_active: { required: false }
 }
 
 export async function GET(
@@ -34,12 +35,7 @@ export async function GET(
 
     const { data: user } = await supabaseAdmin
       .from('users')
-      .select(`
-        id, phone, name, role, is_active, created_at,
-        user_zone_join(
-          zones(id, name)
-        )
-      `)
+      .select('id, phone, name, role, is_active, created_at')
       .eq('id', userId)
       .single()
 
@@ -47,9 +43,22 @@ export async function GET(
       return errorResponse('User not found', 404)
     }
 
+    // Get user zones separately
+    const { data: userZones } = await supabaseAdmin
+      .from('user_zone_join')
+      .select(`
+        zones(
+          id,
+          name
+        )
+      `)
+      .eq('user_id', userId)
+
+    const zones = userZones?.map(uz => uz.zones).filter(Boolean) || []
+
     const userWithZones = {
       ...user,
-      zones: user.user_zone_join?.map((uzj: any) => uzj.zones) || []
+      zones
     }
 
     return successResponse({ user: userWithZones })
@@ -81,7 +90,7 @@ export async function PUT(
       return errorResponse(validation.errors.join(', '), 400)
     }
 
-    const { name, role, zoneIds } = data
+    const { name, role, zoneIds, is_active } = data
     const admin = authResult.user!
 
     // Get target user
@@ -120,6 +129,7 @@ export async function PUT(
     const updateData: any = {}
     if (name) updateData.name = name
     if (role) updateData.role = role
+    if (is_active !== undefined) updateData.is_active = is_active
 
     if (Object.keys(updateData).length > 0) {
       const { error: userError } = await supabaseAdmin

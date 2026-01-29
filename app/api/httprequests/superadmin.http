@@ -1,0 +1,191 @@
+### Superadmin API Endpoints
+### Base URL: http://localhost:3000
+
+@superadminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMTAiLCJwaG9uZSI6Iis5MTMzMzMzMzMzMzMiLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3NjkwMzI2MjMsImV4cCI6MTc2OTYzNzQyM30.H9juh86lYKyfJ7UyaNG4Tw-mk-3GB64EgxLJzGIFNpA
+
+### ===== USERS MANAGEMENT =====
+
+### 1. Get All Users (Superadmin can see all users)
+GET http://localhost:3000/api/admins/users
+Authorization: Bearer {{superadminToken}}
+
+### 2. Get Users by Role (Filter users)
+GET http://localhost:3000/api/admins/users?role=admin
+Authorization: Bearer {{superadminToken}}
+
+### 3. Get Users by Zone
+GET http://localhost:3000/api/admins/users?zoneId=088ea35a-2ced-49c2-9e82-96a03a90d586
+Authorization: Bearer {{superadminToken}}
+
+### 4. Create New User
+POST http://localhost:3000/api/users
+Content-Type: application/json
+Authorization: Bearer {{superadminToken}}
+
+{
+  "phone": "+918888888888",
+  "name": "New Shop Owner",
+  "password": "password123",
+  "role": "user",
+  "zoneIds": ["c88a7020-747c-47a2-8dc2-26e99693c80b"]
+}
+
+### 5. Get Specific User Details
+GET http://localhost:3000/api/users/3beaacca-9957-450e-ac60-943a7e68439c
+Authorization: Bearer {{superadminToken}}
+
+### 6. Update User
+PUT http://localhost:3000/api/users/550e8400-e29b-41d4-a716-446655440010
+Content-Type: application/json
+Authorization: Bearer {{superadminToken}}
+
+{
+  "name": "Amit Kumar Updated",
+  "role": "admin",
+  "zoneIds": ["088ea35a-2ced-49c2-9e82-96a03a90d586", "c88a7020-747c-47a2-8dc2-26e99693c80b"]
+}
+
+### 7. Delete User (Soft Delete)
+DELETE http://localhost:3000/api/users/3beaacca-9957-450e-ac60-943a7e68439c
+Authorization: Bearer {{superadminToken}}
+
+### ===== ADMIN MANAGEMENT =====
+
+### 8. Get All Admins (Filter users by admin role)
+GET http://localhost:3000/api/admins/users?role=admin
+Authorization: Bearer {{superadminToken}}
+
+### 9. Create New Admin
+POST http://localhost:3000/api/users
+Content-Type: application/json
+Authorization: Bearer {{superadminToken}}
+
+{
+  "phone": "+917777777777",
+  "name": "New Admin",
+  "password": "admin123",
+  "role": "admin",
+  "zoneIds": ["ZONE_UUID_1", "ZONE_UUID_2"]
+}
+
+### ===== ORDERS MANAGEMENT =====
+
+### 10. Get All Orders (Superadmin sees all orders)
+GET http://localhost:3000/api/orders
+Authorization: Bearer {{superadminToken}}
+
+### 11. Get Orders with Pagination
+GET http://localhost:3000/api/orders?page=1&limit=20
+Authorization: Bearer {{superadminToken}}
+
+### 12. Get Orders by Status
+GET http://localhost:3000/api/orders?status=DELIVERED
+Authorization: Bearer {{superadminToken}}
+
+### 13. Get Orders by User
+GET http://localhost:3000/api/orders?userId=USER_UUID_HERE
+Authorization: Bearer {{superadminToken}}
+
+### 14. Get Specific Order Details
+GET http://localhost:3000/api/orders/ORDER_UUID_HERE
+Authorization: Bearer {{superadminToken}}
+
+### 15. Update Order Status
+PUT http://localhost:3000/api/orders/ORDER_UUID_HERE
+Content-Type: application/json
+Authorization: Bearer {{superadminToken}}
+
+{
+  "status": "DELIVERED",
+  "notes": "Order delivered successfully"
+}
+
+### 16. Cancel Order
+DELETE http://localhost:3000/api/orders/ORDER_UUID_HERE
+Authorization: Bearer {{superadminToken}}
+
+### 17. Create Order for User
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+Authorization: Bearer {{superadminToken}}
+
+{
+  "userId": "USER_UUID_HERE",
+  "items": [
+    {
+      "productId": "PRODUCT_UUID_HERE",
+      "quantity": 2
+    }
+  ],
+  "deliveryAddress": "Complete delivery address",
+  "notes": "Special instructions"
+}
+
+### ===== ZONES MANAGEMENT =====
+
+### 18. Get All Zones
+GET http://localhost:3000/api/zones
+Authorization: Bearer {{superadminToken}}
+
+### 19. Get Zones for Specific Admin
+GET http://localhost:3000/api/zones?adminId=ADMIN_UUID_HERE
+Authorization: Bearer {{superadminToken}}
+
+### 20. Create New Zone
+POST http://localhost:3000/api/zones
+Content-Type: application/json
+Authorization: Bearer {{superadminToken}}
+
+{
+  "name": "New Zone Name",
+  "description": "Zone description"
+}
+
+### 21. Get Specific Zone Details
+GET http://localhost:3000/api/zones/ZONE_UUID_HERE
+Authorization: Bearer {{superadminToken}}
+
+### 22. Update Zone
+PUT http://localhost:3000/api/zones/ZONE_UUID_HERE
+Content-Type: application/json
+Authorization: Bearer {{superadminToken}}
+
+{
+  "name": "Updated Zone Name",
+  "description": "Updated description"
+}
+
+### 23. Delete Zone (Soft Delete)
+DELETE http://localhost:3000/api/zones/ZONE_UUID_HERE
+Authorization: Bearer {{superadminToken}}
+
+### ===== MISSING ENDPOINTS =====
+### These endpoints are NOT implemented yet:
+
+### MISSING: Get All Admins List (Dedicated endpoint)
+# GET http://localhost:3000/api/admins
+# Currently returns placeholder - needs implementation
+
+### MISSING: Admin Individual CRUD Operations
+# PUT http://localhost:3000/api/admins/ADMIN_UUID_HERE
+# DELETE http://localhost:3000/api/admins/ADMIN_UUID_HERE
+
+### ===== AVAILABLE ENDPOINTS SUMMARY =====
+### ✅ Users: Full CRUD (GET, POST, PUT, DELETE)
+### ✅ Orders: Full CRUD (GET, POST, PUT, DELETE)
+### ✅ Zones: Full CRUD (GET, POST, PUT, DELETE)
+### ❌ Admins: Only filtered user list available, no dedicated admin endpoints
+
+### ===== RESPONSE FORMATS =====
+### Success Response:
+# {
+#   "success": true,
+#   "data": { ... },
+#   "message": "Optional success message"
+# }
+
+### Error Response:
+# {
+#   "success": false,
+#   "error": "Error message"
+# }

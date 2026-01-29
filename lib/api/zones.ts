@@ -10,10 +10,18 @@ export interface Zone {
 }
 
 export const zonesApi = {
-  getZones: async (): Promise<ApiResult<{ zones: Zone[] }>> => {
-    return await apiClient.get('/zones')
+  // Get zones (all zones or admin's assigned zones)
+  getZones: async (adminId?: string): Promise<ApiResult<{ zones: Zone[] }>> => {
+    const url = adminId ? `/zones?adminId=${adminId}` : '/zones'
+    return await apiClient.get(url)
   },
 
+  // Get zone by ID
+  getZoneById: async (zoneId: string): Promise<ApiResult<Zone>> => {
+    return await apiClient.get(`/zones/${zoneId}`)
+  },
+
+  // Select zone for user
   selectZone: async (zoneId: string): Promise<ApiResult<{ zone: Zone }>> => {
     return await apiClient.post('/users/profile/zone', { zoneId })
   }

@@ -22,17 +22,78 @@ export async function GET(request: NextRequest) {
       return errorResponse(authResult.error!, 401)
     }
 
-    const { data: zones, error } = await supabaseAdmin
-      .from('zones')
-      .select('id, name, description, is_active, created_at')
-      .eq('is_active', true)
-      .order('name')
+    const { searchParams } = new URL(request.url)
+    const adminId = searchParams.get('adminId')
+    const user = authResult.user!
 
-    if (error) {
-      return errorResponse('Failed to fetch zones', 500)
+    // If adminId is provided, return zones for that specific admin
+    if (adminId) {
+      // Only superadmin can query other admin's zones, admin can query their own
+      if (user.role !== 'superadmin' && user.id !== adminId) {
+        return errorResponse('Access denied', 403)
+      }
+
+      const { data: adminZones, error: adminZonesError } = await supabaseAdmin
+        .from('user_zone_join')
+        .select(`
+          zone_id,
+          zones!inner(
+            id,
+            name,
+            description,
+            is_active,
+            created_at
+          )
+        `)
+        .eq('user_id', adminId)
+        .eq('zones.is_active', true)
+
+      if (adminZonesError) {
+        return errorResponse('Failed to fetch admin zones', 500)
+      }
+
+      const zones = adminZones?.map(az => az.zones) || []
+      return successResponse({ zones, adminId })
     }
 
-    return successResponse({ zones })
+    // Default behavior: return zones based on user role
+    if (user.role === 'admin') {
+      // Admin sees only their assigned zones
+      const { data: adminZones, error: adminZonesError } = await supabaseAdmin
+        .from('user_zone_join')
+        .select(`
+          zone_id,
+          zones!inner(
+            id,
+            name,
+            description,
+            is_active,
+            created_at
+          )
+        `)
+        .eq('user_id', user.id)
+        .eq('zones.is_active', true)
+
+      if (adminZonesError) {
+        return errorResponse('Failed to fetch zones', 500)
+      }
+
+      const zones = adminZones?.map(az => az.zones) || []
+      return successResponse({ zones })
+    } else {
+      // Superadmin and users see all zones
+      const { data: zones, error } = await supabaseAdmin
+        .from('zones')
+        .select('id, name, description, is_active, created_at')
+        .eq('is_active', true)
+        .order('name')
+
+      if (error) {
+        return errorResponse('Failed to fetch zones', 500)
+      }
+
+      return successResponse({ zones })
+    }
   } catch (error) {
     return errorResponse('Failed to fetch zones', 500)
   }

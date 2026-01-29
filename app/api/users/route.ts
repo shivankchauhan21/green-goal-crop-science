@@ -61,6 +61,24 @@ export async function POST(request: NextRequest) {
       return errorResponse('Insufficient permissions', 403)
     }
 
+    // Validate zone access for admins
+    if (admin.role === 'admin' && zoneIds && zoneIds.length > 0) {
+      // Get admin's assigned zones
+      const { data: adminZones } = await supabaseAdmin
+        .from('user_zone_join')
+        .select('zone_id')
+        .eq('user_id', admin.id)
+
+      const adminZoneIds = adminZones?.map(az => az.zone_id) || []
+      
+      // Check if all requested zones are in admin's assigned zones
+      const invalidZones = zoneIds.filter((zoneId: string) => !adminZoneIds.includes(zoneId))
+      
+      if (invalidZones.length > 0) {
+        return errorResponse('Admin can only assign users to zones they have access to', 403)
+      }
+    }
+
     // Zone validation based on role
     if (admin.role === 'admin') {
       // Admin creating user - zone is required and must be single
