@@ -21,10 +21,18 @@ export default function UsersManagement() {
   const [total, setTotal] = useState(0)
   
   // Modal states
+  const [showCreateModal, setShowCreateModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
   const [selectedZoneId, setSelectedZoneId] = useState('')
+  
+  // Form state
+  const [formData, setFormData] = useState({
+    name: '',
+    phone: '',
+    password: ''
+  })
 
   useEffect(() => {
     if (!isAuthenticated || userRole !== 'superadmin') {
@@ -48,6 +56,44 @@ export default function UsersManagement() {
       }
     } catch (error) {
       console.error('Failed to fetch users:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleCreateUser = async () => {
+    const zonesData = await fetchZones()
+    setZones(zonesData)
+    setFormData({ name: '', phone: '', password: '' })
+    setSelectedZoneId('')
+    setShowCreateModal(true)
+  }
+
+  const createUser = async () => {
+    if (!formData.name || !formData.phone || !formData.password || !selectedZoneId) return
+    
+    setLoading(true)
+    try {
+      const response = await fetch('/api/users', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          name: formData.name,
+          phone: formData.phone,
+          password: formData.password,
+          role: 'user',
+          zoneIds: [selectedZoneId]
+        })
+      })
+      
+      if (response.ok) {
+        await fetchUsers()
+        setShowCreateModal(false)
+        setFormData({ name: '', phone: '', password: '' })
+        setSelectedZoneId('')
+      }
+    } catch (error) {
+      console.error('Failed to create user:', error)
     } finally {
       setLoading(false)
     }
@@ -135,6 +181,12 @@ export default function UsersManagement() {
       <div className="space-y-4">
         <div className="flex justify-between items-center">
           <h2 className="text-xl font-semibold">Users Management</h2>
+          <button
+            onClick={handleCreateUser}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center"
+          >
+            <Users className="w-4 h-4 mr-2" /> Create User
+          </button>
         </div>
         
         <div className="relative">
@@ -221,6 +273,83 @@ export default function UsersManagement() {
             itemName="users"
           />
         </div>
+
+        {/* Create User Modal */}
+        {showCreateModal && (
+          <div className="fixed inset-0 z-50 overflow-y-auto">
+            <div className="flex items-center justify-center min-h-screen px-4">
+              <div className="fixed inset-0 bg-black opacity-50" onClick={() => setShowCreateModal(false)}></div>
+              <div className="bg-white rounded-lg p-6 w-full max-w-md relative z-10">
+                <h3 className="text-lg font-semibold mb-4">Create New User</h3>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+                    <input
+                      type="text"
+                      value={formData.name}
+                      onChange={(e) => setFormData({...formData, name: e.target.value})}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      placeholder="User name"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
+                    <input
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      placeholder="+919876543210"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Password *</label>
+                    <input
+                      type="password"
+                      value={formData.password}
+                      onChange={(e) => setFormData({...formData, password: e.target.value})}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      placeholder="Minimum 6 characters"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Assign Zone *</label>
+                    <select
+                      value={selectedZoneId}
+                      onChange={(e) => setSelectedZoneId(e.target.value)}
+                      className="w-full px-3 py-2 border rounded-lg"
+                    >
+                      <option value="">Select Zone</option>
+                      {zones.map(zone => (
+                        <option key={zone.id} value={zone.id}>{zone.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex space-x-3 mt-6">
+                  <button
+                    onClick={createUser}
+                    disabled={loading || !formData.name || !formData.phone || !formData.password || !selectedZoneId}
+                    className="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center"
+                  >
+                    {loading ? <LoadingSpinner size="sm" /> : 'Create User'}
+                  </button>
+                  <button
+                    onClick={() => setShowCreateModal(false)}
+                    className="flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Edit User Zone Modal */}
         {showEditModal && selectedUser && (

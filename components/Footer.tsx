@@ -135,7 +135,7 @@ export function Footer() {
         </div>
 
         {/* Features Section */}
-        <div className="border-t border-green-700/30 mt-8 pt-8">
+        {/* <div className="border-t border-green-700/30 mt-8 pt-8">
           <h4 className="text-lg font-semibold mb-4 text-center">{labels.features}</h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
             <div className="flex flex-col items-center space-y-2">
@@ -151,7 +151,7 @@ export function Footer() {
               <span className="text-sm text-gray-300">{labels.expertSupport}</span>
             </div>
           </div>
-        </div>
+        </div> */}
       </div>
 
       {/* Bottom Bar */}

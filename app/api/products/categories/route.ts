@@ -48,14 +48,23 @@ export async function GET(request: NextRequest) {
     const { data: categories, error } = await query
 
     if (error) {
-      console.error('Categories fetch error:', error)
-      return errorResponse('Failed to fetch categories', 500)
+      console.error('Categories fetch error:', {
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        code: error.code
+      })
+      return errorResponse(`Failed to fetch categories: ${error.message}`, 500)
     }
 
     return successResponse(categories || [])
-  } catch (error) {
-    console.error('Categories API error:', error)
-    return errorResponse('Failed to fetch categories', 500)
+  } catch (error: any) {
+    console.error('Categories API error:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name
+    })
+    return errorResponse(`Failed to fetch categories: ${error.message}`, 500)
   }
 }
 

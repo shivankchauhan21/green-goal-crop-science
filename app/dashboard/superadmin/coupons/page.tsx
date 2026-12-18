@@ -157,4 +157,540 @@ export default function CouponsManagement() {
     }
   }
 
-  const resetForm = () => {\n    setFormData({\n      code: '',\n      description: '',\n      discountType: 'PERCENTAGE',\n      discountValue: 0,\n      minOrderAmount: 0,\n      maxDiscountAmount: undefined,\n      usageLimit: undefined,\n      validFrom: new Date().toISOString().split('T')[0],\n      validUntil: ''\n    })\n  }\n\n  const handleEdit = (coupon: Coupon) => {\n    setSelectedCoupon(coupon)\n    setFormData({\n      code: coupon.code,\n      description: coupon.description || '',\n      discountType: coupon.discount_type,\n      discountValue: coupon.discount_value,\n      minOrderAmount: coupon.min_order_amount || 0,\n      maxDiscountAmount: coupon.max_discount_amount || undefined,\n      usageLimit: coupon.usage_limit || undefined,\n      validFrom: coupon.valid_from.split('T')[0],\n      validUntil: coupon.valid_until ? coupon.valid_until.split('T')[0] : ''\n    })\n    setShowEditModal(true)\n  }\n\n  const isExpired = (coupon: Coupon) => {\n    return coupon.valid_until && new Date(coupon.valid_until) < new Date()\n  }\n\n  const isUsageLimitReached = (coupon: Coupon) => {\n    return coupon.usage_limit && coupon.used_count >= coupon.usage_limit\n  }\n\n  const getCouponStatus = (coupon: Coupon) => {\n    if (!coupon.is_active) return { label: 'Inactive', color: 'bg-gray-100 text-gray-800' }\n    if (isExpired(coupon)) return { label: 'Expired', color: 'bg-red-100 text-red-800' }\n    if (isUsageLimitReached(coupon)) return { label: 'Limit Reached', color: 'bg-orange-100 text-orange-800' }\n    return { label: 'Active', color: 'bg-green-100 text-green-800' }\n  }\n\n  const filteredCoupons = coupons.filter(coupon => {\n    const matchesSearch = coupon.code.toLowerCase().includes(searchTerm.toLowerCase()) ||\n                         coupon.description?.toLowerCase().includes(searchTerm.toLowerCase())\n    return matchesSearch\n  })\n\n  return (\n    <DashboardLayout title=\"Coupons Management\">\n      {loading && coupons.length === 0 ? (\n        <div className=\"space-y-4\">\n          <div className=\"flex justify-between items-center\">\n            <h2 className=\"text-xl font-semibold\">Coupons Management</h2>\n            <button disabled className=\"bg-gray-300 text-gray-500 px-4 py-2 rounded-lg\">\n              <Plus className=\"w-4 h-4 mr-2 inline\" /> Add Coupon\n            </button>\n          </div>\n          <div className=\"flex space-x-4\">\n            <div className=\"relative flex-1\">\n              <Search className=\"absolute left-3 top-3 w-4 h-4 text-gray-400\" />\n              <input\n                type=\"text\"\n                placeholder=\"Search coupons...\"\n                disabled\n                className=\"pl-10 pr-4 py-2 border rounded-lg w-full bg-gray-100\"\n              />\n            </div>\n            <label className=\"flex items-center space-x-2 text-sm text-gray-600\">\n              <input type=\"checkbox\" disabled className=\"rounded\" />\n              <span>Show Inactive</span>\n            </label>\n          </div>\n          <TableLoadingSkeleton />\n        </div>\n      ) : (\n      <div className=\"space-y-4\">\n        <div className=\"flex justify-between items-center\">\n          <h2 className=\"text-xl font-semibold\">Coupons Management</h2>\n          <button\n            onClick={() => setShowCreateModal(true)}\n            className=\"bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center\"\n          >\n            <Plus className=\"w-4 h-4 mr-2\" /> Add Coupon\n          </button>\n        </div>\n        \n        <div className=\"flex space-x-4\">\n          <div className=\"relative flex-1\">\n            <Search className=\"absolute left-3 top-3 w-4 h-4 text-gray-400\" />\n            <input\n              type=\"text\"\n              placeholder=\"Search coupons by code or description...\"\n              value={searchTerm}\n              onChange={(e) => setSearchTerm(e.target.value)}\n              className=\"pl-10 pr-4 py-2 border rounded-lg w-full\"\n            />\n          </div>\n          <label className=\"flex items-center space-x-2 text-sm text-gray-600\">\n            <input\n              type=\"checkbox\"\n              checked={showInactive}\n              onChange={(e) => setShowInactive(e.target.checked)}\n              className=\"rounded\"\n            />\n            <span>Show Inactive</span>\n          </label>\n        </div>\n\n        <div className=\"bg-white rounded-lg shadow overflow-hidden\">\n          <table className=\"min-w-full\">\n            <thead className=\"bg-gray-50\">\n              <tr>\n                <th className=\"px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase\">Coupon</th>\n                <th className=\"px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase\">Discount</th>\n                <th className=\"px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase\">Usage</th>\n                <th className=\"px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase\">Validity</th>\n                <th className=\"px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase\">Status</th>\n                <th className=\"px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase\">Actions</th>\n              </tr>\n            </thead>\n            <tbody className=\"divide-y divide-gray-200\">\n              {filteredCoupons.map(coupon => {\n                const status = getCouponStatus(coupon)\n                return (\n                  <tr key={coupon.id} className=\"hover:bg-gray-50\">\n                    <td className=\"px-6 py-4 whitespace-nowrap\">\n                      <div className=\"flex items-center\">\n                        <div className=\"w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center\">\n                          <Tag className=\"w-4 h-4 text-purple-600\" />\n                        </div>\n                        <div className=\"ml-3\">\n                          <div className=\"text-sm font-medium text-gray-900\">{coupon.code}</div>\n                          <div className=\"text-sm text-gray-500\">{coupon.description}</div>\n                        </div>\n                      </div>\n                    </td>\n                    <td className=\"px-6 py-4 whitespace-nowrap\">\n                      <div className=\"flex items-center\">\n                        {coupon.discount_type === 'PERCENTAGE' ? (\n                          <Percent className=\"w-4 h-4 text-green-600 mr-1\" />\n                        ) : (\n                          <DollarSign className=\"w-4 h-4 text-green-600 mr-1\" />\n                        )}\n                        <span className=\"text-sm font-medium\">\n                          {coupon.discount_type === 'PERCENTAGE' \n                            ? `${coupon.discount_value}%` \n                            : `₹${coupon.discount_value}`\n                          }\n                        </span>\n                      </div>\n                      {coupon.min_order_amount > 0 && (\n                        <div className=\"text-xs text-gray-500\">Min: ₹{coupon.min_order_amount}</div>\n                      )}\n                    </td>\n                    <td className=\"px-6 py-4 whitespace-nowrap\">\n                      <div className=\"flex items-center text-sm\">\n                        <Users className=\"w-4 h-4 text-gray-400 mr-1\" />\n                        <span>{coupon.used_count}</span>\n                        {coupon.usage_limit && (\n                          <span className=\"text-gray-500\">/{coupon.usage_limit}</span>\n                        )}\n                      </div>\n                    </td>\n                    <td className=\"px-6 py-4 whitespace-nowrap\">\n                      <div className=\"text-sm text-gray-900\">\n                        <div className=\"flex items-center\">\n                          <Calendar className=\"w-4 h-4 text-gray-400 mr-1\" />\n                          {new Date(coupon.valid_from).toLocaleDateString()}\n                        </div>\n                        {coupon.valid_until && (\n                          <div className=\"text-xs text-gray-500\">\n                            Until: {new Date(coupon.valid_until).toLocaleDateString()}\n                          </div>\n                        )}\n                      </div>\n                    </td>\n                    <td className=\"px-6 py-4 whitespace-nowrap\">\n                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status.color}`}>\n                        {status.label}\n                      </span>\n                    </td>\n                    <td className=\"px-6 py-4 whitespace-nowrap text-sm text-gray-500\">\n                      <div className=\"flex space-x-2\">\n                        <button\n                          onClick={() => {\n                            setSelectedCoupon(coupon)\n                            setShowViewModal(true)\n                          }}\n                          className=\"text-blue-600 hover:text-blue-900\"\n                        >\n                          <Eye className=\"w-4 h-4\" />\n                        </button>\n                        <button\n                          onClick={() => handleEdit(coupon)}\n                          className=\"text-green-600 hover:text-green-900\"\n                        >\n                          <Edit className=\"w-4 h-4\" />\n                        </button>\n                        <button\n                          onClick={() => toggleCouponStatus(coupon)}\n                          className={`${coupon.is_active ? 'text-orange-600 hover:text-orange-900' : 'text-green-600 hover:text-green-900'}`}\n                        >\n                          {coupon.is_active ? <XCircle className=\"w-4 h-4\" /> : <CheckCircle className=\"w-4 h-4\" />}\n                        </button>\n                        <button\n                          onClick={() => {\n                            setSelectedCoupon(coupon)\n                            setShowDeleteModal(true)\n                          }}\n                          className=\"text-red-600 hover:text-red-900\"\n                        >\n                          <Trash2 className=\"w-4 h-4\" />\n                        </button>\n                      </div>\n                    </td>\n                  </tr>\n                )\n              })}\n            </tbody>\n          </table>\n          \n          <Pagination\n            currentPage={page}\n            totalItems={total}\n            itemsPerPage={30}\n            onPageChange={setPage}\n            itemName=\"coupons\"\n          />\n        </div>\n\n        {/* Create/Edit Coupon Modal */}\n        {(showCreateModal || showEditModal) && (\n          <div className=\"fixed inset-0 z-50 overflow-y-auto\">\n            <div className=\"flex items-center justify-center min-h-screen px-4\">\n              <div className=\"fixed inset-0 bg-black opacity-50\" onClick={() => {\n                setShowCreateModal(false)\n                setShowEditModal(false)\n                resetForm()\n              }}></div>\n              <div className=\"bg-white rounded-lg p-6 w-full max-w-2xl relative z-10 max-h-[90vh] overflow-y-auto\">\n                <h3 className=\"text-lg font-semibold mb-4\">\n                  {showCreateModal ? 'Create New Coupon' : 'Edit Coupon'}\n                </h3>\n                \n                <div className=\"grid grid-cols-1 md:grid-cols-2 gap-4\">\n                  <div>\n                    <label className=\"block text-sm font-medium text-gray-700 mb-1\">Coupon Code *</label>\n                    <input\n                      type=\"text\"\n                      value={formData.code}\n                      onChange={(e) => setFormData({...formData, code: e.target.value.toUpperCase()})}\n                      className=\"w-full px-3 py-2 border rounded-lg\"\n                      placeholder=\"e.g., SAVE20\"\n                      required\n                    />\n                  </div>\n                  \n                  <div>\n                    <label className=\"block text-sm font-medium text-gray-700 mb-1\">Discount Type *</label>\n                    <select\n                      value={formData.discountType}\n                      onChange={(e) => setFormData({...formData, discountType: e.target.value as 'PERCENTAGE' | 'FIXED'})}\n                      className=\"w-full px-3 py-2 border rounded-lg\"\n                    >\n                      <option value=\"PERCENTAGE\">Percentage (%)</option>\n                      <option value=\"FIXED\">Fixed Amount (₹)</option>\n                    </select>\n                  </div>\n                  \n                  <div>\n                    <label className=\"block text-sm font-medium text-gray-700 mb-1\">\n                      Discount Value * {formData.discountType === 'PERCENTAGE' ? '(%)' : '(₹)'}\n                    </label>\n                    <input\n                      type=\"number\"\n                      value={formData.discountValue}\n                      onChange={(e) => setFormData({...formData, discountValue: parseFloat(e.target.value) || 0})}\n                      className=\"w-full px-3 py-2 border rounded-lg\"\n                      min=\"0\"\n                      step={formData.discountType === 'PERCENTAGE' ? '1' : '0.01'}\n                      required\n                    />\n                  </div>\n                  \n                  <div>\n                    <label className=\"block text-sm font-medium text-gray-700 mb-1\">Min Order Amount (₹)</label>\n                    <input\n                      type=\"number\"\n                      value={formData.minOrderAmount || ''}\n                      onChange={(e) => setFormData({...formData, minOrderAmount: parseFloat(e.target.value) || 0})}\n                      className=\"w-full px-3 py-2 border rounded-lg\"\n                      min=\"0\"\n                      step=\"0.01\"\n                    />\n                  </div>\n                  \n                  {formData.discountType === 'PERCENTAGE' && (\n                    <div>\n                      <label className=\"block text-sm font-medium text-gray-700 mb-1\">Max Discount Amount (₹)</label>\n                      <input\n                        type=\"number\"\n                        value={formData.maxDiscountAmount || ''}\n                        onChange={(e) => setFormData({...formData, maxDiscountAmount: parseFloat(e.target.value) || undefined})}\n                        className=\"w-full px-3 py-2 border rounded-lg\"\n                        min=\"0\"\n                        step=\"0.01\"\n                      />\n                    </div>\n                  )}\n                  \n                  <div>\n                    <label className=\"block text-sm font-medium text-gray-700 mb-1\">Usage Limit</label>\n                    <input\n                      type=\"number\"\n                      value={formData.usageLimit || ''}\n                      onChange={(e) => setFormData({...formData, usageLimit: parseInt(e.target.value) || undefined})}\n                      className=\"w-full px-3 py-2 border rounded-lg\"\n                      min=\"1\"\n                    />\n                  </div>\n                  \n                  <div>\n                    <label className=\"block text-sm font-medium text-gray-700 mb-1\">Valid From</label>\n                    <input\n                      type=\"date\"\n                      value={formData.validFrom}\n                      onChange={(e) => setFormData({...formData, validFrom: e.target.value})}\n                      className=\"w-full px-3 py-2 border rounded-lg\"\n                    />\n                  </div>\n                  \n                  <div>\n                    <label className=\"block text-sm font-medium text-gray-700 mb-1\">Valid Until</label>\n                    <input\n                      type=\"date\"\n                      value={formData.validUntil}\n                      onChange={(e) => setFormData({...formData, validUntil: e.target.value})}\n                      className=\"w-full px-3 py-2 border rounded-lg\"\n                    />\n                  </div>\n                  \n                  <div className=\"md:col-span-2\">\n                    <label className=\"block text-sm font-medium text-gray-700 mb-1\">Description</label>\n                    <textarea\n                      value={formData.description}\n                      onChange={(e) => setFormData({...formData, description: e.target.value})}\n                      className=\"w-full px-3 py-2 border rounded-lg\"\n                      rows={3}\n                      placeholder=\"Brief description of the coupon...\"\n                    />\n                  </div>\n                </div>\n\n                <div className=\"flex space-x-3 mt-6\">\n                  <button\n                    onClick={showCreateModal ? createCoupon : updateCoupon}\n                    disabled={loading || !formData.code || !formData.discountValue}\n                    className=\"flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center\"\n                  >\n                    {loading ? <LoadingSpinner size=\"sm\" /> : (showCreateModal ? 'Create Coupon' : 'Update Coupon')}\n                  </button>\n                  <button\n                    onClick={() => {\n                      setShowCreateModal(false)\n                      setShowEditModal(false)\n                      resetForm()\n                    }}\n                    className=\"flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400\"\n                  >\n                    Cancel\n                  </button>\n                </div>\n              </div>\n            </div>\n          </div>\n        )}\n\n        {/* View Coupon Modal */}\n        {showViewModal && selectedCoupon && (\n          <div className=\"fixed inset-0 z-50 overflow-y-auto\">\n            <div className=\"flex items-center justify-center min-h-screen px-4\">\n              <div className=\"fixed inset-0 bg-black opacity-50\" onClick={() => setShowViewModal(false)}></div>\n              <div className=\"bg-white rounded-lg p-6 w-full max-w-2xl relative z-10\">\n                <div className=\"flex justify-between items-center mb-6\">\n                  <h3 className=\"text-xl font-semibold\">Coupon Details</h3>\n                  <button\n                    onClick={() => setShowViewModal(false)}\n                    className=\"text-gray-400 hover:text-gray-600\"\n                  >\n                    <XCircle className=\"w-6 h-6\" />\n                  </button>\n                </div>\n                \n                <div className=\"grid grid-cols-1 md:grid-cols-2 gap-6\">\n                  <div className=\"space-y-4\">\n                    <div className=\"bg-gray-50 p-4 rounded-lg\">\n                      <h4 className=\"font-medium text-gray-900 mb-3\">Basic Information</h4>\n                      <div className=\"space-y-2 text-sm\">\n                        <div className=\"flex justify-between\">\n                          <span className=\"text-gray-600\">Code:</span>\n                          <span className=\"font-medium\">{selectedCoupon.code}</span>\n                        </div>\n                        <div className=\"flex justify-between\">\n                          <span className=\"text-gray-600\">Type:</span>\n                          <span>{selectedCoupon.discount_type}</span>\n                        </div>\n                        <div className=\"flex justify-between\">\n                          <span className=\"text-gray-600\">Value:</span>\n                          <span className=\"font-medium\">\n                            {selectedCoupon.discount_type === 'PERCENTAGE' \n                              ? `${selectedCoupon.discount_value}%` \n                              : `₹${selectedCoupon.discount_value}`\n                            }\n                          </span>\n                        </div>\n                        {selectedCoupon.description && (\n                          <div>\n                            <span className=\"text-gray-600\">Description:</span>\n                            <p className=\"text-gray-900 mt-1\">{selectedCoupon.description}</p>\n                          </div>\n                        )}\n                      </div>\n                    </div>\n                    \n                    <div className=\"bg-gray-50 p-4 rounded-lg\">\n                      <h4 className=\"font-medium text-gray-900 mb-3\">Conditions</h4>\n                      <div className=\"space-y-2 text-sm\">\n                        <div className=\"flex justify-between\">\n                          <span className=\"text-gray-600\">Min Order:</span>\n                          <span>₹{selectedCoupon.min_order_amount || 0}</span>\n                        </div>\n                        {selectedCoupon.max_discount_amount && (\n                          <div className=\"flex justify-between\">\n                            <span className=\"text-gray-600\">Max Discount:</span>\n                            <span>₹{selectedCoupon.max_discount_amount}</span>\n                          </div>\n                        )}\n                        <div className=\"flex justify-between\">\n                          <span className=\"text-gray-600\">Usage Limit:</span>\n                          <span>{selectedCoupon.usage_limit || 'Unlimited'}</span>\n                        </div>\n                      </div>\n                    </div>\n                  </div>\n                  \n                  <div className=\"space-y-4\">\n                    <div className=\"bg-gray-50 p-4 rounded-lg\">\n                      <h4 className=\"font-medium text-gray-900 mb-3\">Usage Statistics</h4>\n                      <div className=\"space-y-2 text-sm\">\n                        <div className=\"flex justify-between\">\n                          <span className=\"text-gray-600\">Times Used:</span>\n                          <span className=\"font-medium\">{selectedCoupon.used_count}</span>\n                        </div>\n                        {selectedCoupon.usage_limit && (\n                          <div className=\"flex justify-between\">\n                            <span className=\"text-gray-600\">Remaining:</span>\n                            <span>{selectedCoupon.usage_limit - selectedCoupon.used_count}</span>\n                          </div>\n                        )}\n                        <div className=\"flex justify-between\">\n                          <span className=\"text-gray-600\">Status:</span>\n                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getCouponStatus(selectedCoupon).color}`}>\n                            {getCouponStatus(selectedCoupon).label}\n                          </span>\n                        </div>\n                      </div>\n                    </div>\n                    \n                    <div className=\"bg-gray-50 p-4 rounded-lg\">\n                      <h4 className=\"font-medium text-gray-900 mb-3\">Validity Period</h4>\n                      <div className=\"space-y-2 text-sm\">\n                        <div className=\"flex justify-between\">\n                          <span className=\"text-gray-600\">Valid From:</span>\n                          <span>{new Date(selectedCoupon.valid_from).toLocaleDateString()}</span>\n                        </div>\n                        <div className=\"flex justify-between\">\n                          <span className=\"text-gray-600\">Valid Until:</span>\n                          <span>\n                            {selectedCoupon.valid_until \n                              ? new Date(selectedCoupon.valid_until).toLocaleDateString()\n                              : 'No expiry'\n                            }\n                          </span>\n                        </div>\n                        <div className=\"flex justify-between\">\n                          <span className=\"text-gray-600\">Created:</span>\n                          <span>{new Date(selectedCoupon.created_at).toLocaleDateString()}</span>\n                        </div>\n                      </div>\n                    </div>\n                  </div>\n                </div>\n              </div>\n            </div>\n          </div>\n        )}\n\n        {/* Delete Confirmation Modal */}\n        {showDeleteModal && selectedCoupon && (\n          <div className=\"fixed inset-0 z-50 overflow-y-auto\">\n            <div className=\"flex items-center justify-center min-h-screen px-4\">\n              <div className=\"fixed inset-0 bg-black opacity-50\" onClick={() => setShowDeleteModal(false)}></div>\n              <div className=\"bg-white rounded-lg p-6 w-full max-w-md relative z-10\">\n                <h3 className=\"text-lg font-semibold mb-4\">Confirm Delete</h3>\n                <p className=\"text-sm text-gray-600 mb-6\">\n                  Are you sure you want to delete coupon \"{selectedCoupon.code}\"? This action cannot be undone.\n                </p>\n                \n                <div className=\"flex space-x-3\">\n                  <button\n                    onClick={deleteCoupon}\n                    disabled={loading}\n                    className=\"flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 disabled:opacity-50 flex items-center justify-center\"\n                  >\n                    {loading ? <LoadingSpinner size=\"sm\" /> : 'Delete'}\n                  </button>\n                  <button\n                    onClick={() => setShowDeleteModal(false)}\n                    className=\"flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400\"\n                  >\n                    Cancel\n                  </button>\n                </div>\n              </div>\n            </div>\n          </div>\n        )}\n      </div>\n      )}\n    </DashboardLayout>\n  )\n}
+
+  const resetForm = () => {
+    setFormData({
+      code: '',
+      description: '',
+      discountType: 'PERCENTAGE',
+      discountValue: 0,
+      minOrderAmount: 0,
+      maxDiscountAmount: undefined,
+      usageLimit: undefined,
+      validFrom: new Date().toISOString().split('T')[0],
+      validUntil: ''
+    })
+  }
+
+  const handleEdit = (coupon: Coupon) => {
+    setSelectedCoupon(coupon)
+    setFormData({
+      code: coupon.code,
+      description: coupon.description || '',
+      discountType: coupon.discount_type,
+      discountValue: coupon.discount_value,
+      minOrderAmount: coupon.min_order_amount || 0,
+      maxDiscountAmount: coupon.max_discount_amount || undefined,
+      usageLimit: coupon.usage_limit || undefined,
+      validFrom: coupon.valid_from.split('T')[0],
+      validUntil: coupon.valid_until ? coupon.valid_until.split('T')[0] : ''
+    })
+    setShowEditModal(true)
+  }
+
+  const isExpired = (coupon: Coupon) => {
+    return coupon.valid_until && new Date(coupon.valid_until) < new Date()
+  }
+
+  const isUsageLimitReached = (coupon: Coupon) => {
+    return coupon.usage_limit && coupon.used_count >= coupon.usage_limit
+  }
+
+  const getCouponStatus = (coupon: Coupon) => {
+    if (!coupon.is_active) return { label: 'Inactive', color: 'bg-gray-100 text-gray-800' }
+    if (isExpired(coupon)) return { label: 'Expired', color: 'bg-red-100 text-red-800' }
+    if (isUsageLimitReached(coupon)) return { label: 'Limit Reached', color: 'bg-orange-100 text-orange-800' }
+    return { label: 'Active', color: 'bg-green-100 text-green-800' }
+  }
+
+  const filteredCoupons = coupons.filter(coupon => {
+    const matchesSearch = coupon.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         coupon.description?.toLowerCase().includes(searchTerm.toLowerCase())
+    return matchesSearch
+  })
+
+  return (
+    <DashboardLayout title="Coupons Management">
+      {loading && coupons.length === 0 ? (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold">Coupons Management</h2>
+            <button disabled className="bg-gray-300 text-gray-500 px-4 py-2 rounded-lg">
+              <Plus className="w-4 h-4 mr-2 inline" /> Add Coupon
+            </button>
+          </div>
+          <div className="flex space-x-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search coupons..."
+                disabled
+                className="pl-10 pr-4 py-2 border rounded-lg w-full bg-gray-100"
+              />
+            </div>
+            <label className="flex items-center space-x-2 text-sm text-gray-600">
+              <input type="checkbox" disabled className="rounded" />
+              <span>Show Inactive</span>
+            </label>
+          </div>
+          <TableLoadingSkeleton />
+        </div>
+      ) : (
+      <div className="space-y-4">
+        <div className="flex justify-between items-center">
+          <h2 className="text-xl font-semibold">Coupons Management</h2>
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center"
+          >
+            <Plus className="w-4 h-4 mr-2" /> Add Coupon
+          </button>
+        </div>
+        
+        <div className="flex space-x-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search coupons by code or description..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10 pr-4 py-2 border rounded-lg w-full"
+            />
+          </div>
+          <label className="flex items-center space-x-2 text-sm text-gray-600">
+            <input
+              type="checkbox"
+              checked={showInactive}
+              onChange={(e) => setShowInactive(e.target.checked)}
+              className="rounded"
+            />
+            <span>Show Inactive</span>
+          </label>
+        </div>
+
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          <table className="min-w-full">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Coupon</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Discount</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Usage</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Validity</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200">
+              {filteredCoupons.map(coupon => {
+                const status = getCouponStatus(coupon)
+                return (
+                  <tr key={coupon.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                          <Tag className="w-4 h-4 text-purple-600" />
+                        </div>
+                        <div className="ml-3">
+                          <div className="text-sm font-medium text-gray-900">{coupon.code}</div>
+                          <div className="text-sm text-gray-500">{coupon.description}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        {coupon.discount_type === 'PERCENTAGE' ? (
+                          <Percent className="w-4 h-4 text-green-600 mr-1" />
+                        ) : (
+                          <DollarSign className="w-4 h-4 text-green-600 mr-1" />
+                        )}
+                        <span className="text-sm font-medium">
+                          {coupon.discount_type === 'PERCENTAGE' 
+                            ? `${coupon.discount_value}%` 
+                            : `₹${coupon.discount_value}`
+                          }
+                        </span>
+                      </div>
+                      {coupon.min_order_amount > 0 && (
+                        <div className="text-xs text-gray-500">Min: ₹{coupon.min_order_amount}</div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center text-sm">
+                        <Users className="w-4 h-4 text-gray-400 mr-1" />
+                        <span>{coupon.used_count}</span>
+                        {coupon.usage_limit && (
+                          <span className="text-gray-500">/{coupon.usage_limit}</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900">
+                        <div className="flex items-center">
+                          <Calendar className="w-4 h-4 text-gray-400 mr-1" />
+                          {new Date(coupon.valid_from).toLocaleDateString()}
+                        </div>
+                        {coupon.valid_until && (
+                          <div className="text-xs text-gray-500">
+                            Until: {new Date(coupon.valid_until).toLocaleDateString()}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status.color}`}>
+                        {status.label}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setSelectedCoupon(coupon)
+                            setShowViewModal(true)
+                          }}
+                          className="text-blue-600 hover:text-blue-900"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleEdit(coupon)}
+                          className="text-green-600 hover:text-green-900"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => toggleCouponStatus(coupon)}
+                          className={`${coupon.is_active ? 'text-orange-600 hover:text-orange-900' : 'text-green-600 hover:text-green-900'}`}
+                        >
+                          {coupon.is_active ? <XCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setSelectedCoupon(coupon)
+                            setShowDeleteModal(true)
+                          }}
+                          className="text-red-600 hover:text-red-900"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          
+          <Pagination
+            currentPage={page}
+            totalItems={total}
+            itemsPerPage={30}
+            onPageChange={setPage}
+            itemName="coupons"
+          />
+        </div>
+
+        {/* Create/Edit Coupon Modal */}
+        {(showCreateModal || showEditModal) && (
+          <div className="fixed inset-0 z-50 overflow-y-auto">
+            <div className="flex items-center justify-center min-h-screen px-4">
+              <div className="fixed inset-0 bg-black opacity-50" onClick={() => {
+                setShowCreateModal(false)
+                setShowEditModal(false)
+                resetForm()
+              }}></div>
+              <div className="bg-white rounded-lg p-6 w-full max-w-2xl relative z-10 max-h-[90vh] overflow-y-auto">
+                <h3 className="text-lg font-semibold mb-4">
+                  {showCreateModal ? 'Create New Coupon' : 'Edit Coupon'}
+                </h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Coupon Code *</label>
+                    <input
+                      type="text"
+                      value={formData.code}
+                      onChange={(e) => setFormData({...formData, code: e.target.value.toUpperCase()})}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      placeholder="e.g., SAVE20"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Discount Type *</label>
+                    <select
+                      value={formData.discountType}
+                      onChange={(e) => setFormData({...formData, discountType: e.target.value as 'PERCENTAGE' | 'FIXED'})}
+                      className="w-full px-3 py-2 border rounded-lg"
+                    >
+                      <option value="PERCENTAGE">Percentage (%)</option>
+                      <option value="FIXED">Fixed Amount (₹)</option>
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Discount Value * {formData.discountType === 'PERCENTAGE' ? '(%)' : '(₹)'}
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.discountValue}
+                      onChange={(e) => setFormData({...formData, discountValue: parseFloat(e.target.value) || 0})}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      min="0"
+                      step={formData.discountType === 'PERCENTAGE' ? '1' : '0.01'}
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Min Order Amount (₹)</label>
+                    <input
+                      type="number"
+                      value={formData.minOrderAmount || ''}
+                      onChange={(e) => setFormData({...formData, minOrderAmount: parseFloat(e.target.value) || 0})}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      min="0"
+                      step="0.01"
+                    />
+                  </div>
+                  
+                  {formData.discountType === 'PERCENTAGE' && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Max Discount Amount (₹)</label>
+                      <input
+                        type="number"
+                        value={formData.maxDiscountAmount || ''}
+                        onChange={(e) => setFormData({...formData, maxDiscountAmount: parseFloat(e.target.value) || undefined})}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        min="0"
+                        step="0.01"
+                      />
+                    </div>
+                  )}
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Usage Limit</label>
+                    <input
+                      type="number"
+                      value={formData.usageLimit || ''}
+                      onChange={(e) => setFormData({...formData, usageLimit: parseInt(e.target.value) || undefined})}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      min="1"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Valid From</label>
+                    <input
+                      type="date"
+                      value={formData.validFrom}
+                      onChange={(e) => setFormData({...formData, validFrom: e.target.value})}
+                      className="w-full px-3 py-2 border rounded-lg"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Valid Until</label>
+                    <input
+                      type="date"
+                      value={formData.validUntil}
+                      onChange={(e) => setFormData({...formData, validUntil: e.target.value})}
+                      className="w-full px-3 py-2 border rounded-lg"
+                    />
+                  </div>
+                  
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea
+                      value={formData.description}
+                      onChange={(e) => setFormData({...formData, description: e.target.value})}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      rows={3}
+                      placeholder="Brief description of the coupon..."
+                    />
+                  </div>
+                </div>
+
+                <div className="flex space-x-3 mt-6">
+                  <button
+                    onClick={showCreateModal ? createCoupon : updateCoupon}
+                    disabled={loading || !formData.code || !formData.discountValue}
+                    className="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center"
+                  >
+                    {loading ? <LoadingSpinner size="sm" /> : (showCreateModal ? 'Create Coupon' : 'Update Coupon')}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowCreateModal(false)
+                      setShowEditModal(false)
+                      resetForm()
+                    }}
+                    className="flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* View Coupon Modal */}
+        {showViewModal && selectedCoupon && (
+          <div className="fixed inset-0 z-50 overflow-y-auto">
+            <div className="flex items-center justify-center min-h-screen px-4">
+              <div className="fixed inset-0 bg-black opacity-50" onClick={() => setShowViewModal(false)}></div>
+              <div className="bg-white rounded-lg p-6 w-full max-w-2xl relative z-10">
+                <div className="flex justify-between items-center mb-6">
+                  <h3 className="text-xl font-semibold">Coupon Details</h3>
+                  <button
+                    onClick={() => setShowViewModal(false)}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <XCircle className="w-6 h-6" />
+                  </button>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div className="bg-gray-50 p-4 rounded-lg">
+                      <h4 className="font-medium text-gray-900 mb-3">Basic Information</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Code:</span>
+                          <span className="font-medium">{selectedCoupon.code}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Type:</span>
+                          <span>{selectedCoupon.discount_type}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Value:</span>
+                          <span className="font-medium">
+                            {selectedCoupon.discount_type === 'PERCENTAGE' 
+                              ? `${selectedCoupon.discount_value}%` 
+                              : `₹${selectedCoupon.discount_value}`
+                            }
+                          </span>
+                        </div>
+                        {selectedCoupon.description && (
+                          <div>
+                            <span className="text-gray-600">Description:</span>
+                            <p className="text-gray-900 mt-1">{selectedCoupon.description}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 p-4 rounded-lg">
+                      <h4 className="font-medium text-gray-900 mb-3">Conditions</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Min Order:</span>
+                          <span>₹{selectedCoupon.min_order_amount || 0}</span>
+                        </div>
+                        {selectedCoupon.max_discount_amount && (
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Max Discount:</span>
+                            <span>₹{selectedCoupon.max_discount_amount}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Usage Limit:</span>
+                          <span>{selectedCoupon.usage_limit || 'Unlimited'}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-4">
+                    <div className="bg-gray-50 p-4 rounded-lg">
+                      <h4 className="font-medium text-gray-900 mb-3">Usage Statistics</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Times Used:</span>
+                          <span className="font-medium">{selectedCoupon.used_count}</span>
+                        </div>
+                        {selectedCoupon.usage_limit && (
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Remaining:</span>
+                            <span>{selectedCoupon.usage_limit - selectedCoupon.used_count}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Status:</span>
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getCouponStatus(selectedCoupon).color}`}>
+                            {getCouponStatus(selectedCoupon).label}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 p-4 rounded-lg">
+                      <h4 className="font-medium text-gray-900 mb-3">Validity Period</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Valid From:</span>
+                          <span>{new Date(selectedCoupon.valid_from).toLocaleDateString()}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Valid Until:</span>
+                          <span>
+                            {selectedCoupon.valid_until 
+                              ? new Date(selectedCoupon.valid_until).toLocaleDateString()
+                              : 'No expiry'
+                            }
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Created:</span>
+                          <span>{new Date(selectedCoupon.created_at).toLocaleDateString()}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Delete Confirmation Modal */}
+        {showDeleteModal && selectedCoupon && (
+          <div className="fixed inset-0 z-50 overflow-y-auto">
+            <div className="flex items-center justify-center min-h-screen px-4">
+              <div className="fixed inset-0 bg-black opacity-50" onClick={() => setShowDeleteModal(false)}></div>
+              <div className="bg-white rounded-lg p-6 w-full max-w-md relative z-10">
+                <h3 className="text-lg font-semibold mb-4">Confirm Delete</h3>
+                <p className="text-sm text-gray-600 mb-6">
+                  Are you sure you want to delete coupon "{selectedCoupon.code}"? This action cannot be undone.
+                </p>
+                
+                <div className="flex space-x-3">
+                  <button
+                    onClick={deleteCoupon}
+                    disabled={loading}
+                    className="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 disabled:opacity-50 flex items-center justify-center"
+                  >
+                    {loading ? <LoadingSpinner size="sm" /> : 'Delete'}
+                  </button>
+                  <button
+                    onClick={() => setShowDeleteModal(false)}
+                    className="flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      )}
+    </DashboardLayout>
+  )
+}
