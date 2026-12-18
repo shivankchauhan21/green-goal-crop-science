@@ -128,6 +128,17 @@ export function checkRateLimit(
   return true
 }
 
+export function normalizePhone(phone: string): string {
+  const cleanPhone = phone.replace(/\D/g, '')
+  if (cleanPhone.length === 12 && cleanPhone.startsWith('91')) {
+    return `+${cleanPhone}`
+  }
+  if (cleanPhone.length === 10) {
+    return `+91${cleanPhone}`
+  }
+  return phone.trim()
+}
+
 // Validation utilities
 export const validators = {
   phone: (phone: string): boolean => {

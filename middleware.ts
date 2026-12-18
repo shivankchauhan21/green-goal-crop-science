@@ -17,6 +17,25 @@ const protectedRoutes = [
   '/api/notifications'
 ]
 
+// Routes where GET is public, but POST/PUT/DELETE require authentication
+const publicReadRoutes = [
+  '/api/products',
+  '/api/coupons',
+  '/api/settings'
+]
+
+function stripInternalHeaders(request: NextRequest) {
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.delete('x-user-id')
+  requestHeaders.delete('x-user-role')
+  requestHeaders.delete('x-user-phone')
+  return NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  })
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const method = request.method
@@ -33,13 +52,13 @@ export async function middleware(request: NextRequest) {
       return await handleAuthPostRequest(request)
     }
     
-    return NextResponse.next()
+    return stripInternalHeaders(request)
   }
 
-  // Handle /api/products - GET is public, others need auth
-  if (pathname.startsWith('/api/products')) {
+  // Handle routes where GET is public and mutations require auth
+  if (publicReadRoutes.some(route => pathname.startsWith(route))) {
     if (method === 'GET') {
-      return NextResponse.next()
+      return stripInternalHeaders(request)
     }
     return await handleAuthProtectedRequest(request)
   }
@@ -48,7 +67,7 @@ export async function middleware(request: NextRequest) {
   const needsAuth = protectedRoutes.some(route => pathname.startsWith(route))
   
   if (!needsAuth) {
-    return NextResponse.next()
+    return stripInternalHeaders(request)
   }
 
   return await handleAuthProtectedRequest(request)

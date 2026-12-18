@@ -1,1 +1,0 @@
-// POST (change password, reset password)

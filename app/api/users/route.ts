@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs'
 import { 
   withAuth, 
   validateRequest, 
+  normalizePhone,
   errorResponse, 
   successResponse, 
   logRequest 
@@ -48,13 +49,7 @@ export async function POST(request: NextRequest) {
 
     const { phone, password, name, role, zoneIds } = data
     const admin = authResult.user!
-
-    // Format phone number with +91 prefix if not already present
-    let formattedPhone = phone.trim()
-    if (!formattedPhone.startsWith('+91')) {
-      formattedPhone = formattedPhone.replace(/^[+0]+/, '')
-      formattedPhone = `+91${formattedPhone}`
-    }
+    const formattedPhone = normalizePhone(phone)
 
     // Check permissions
     if (admin.role !== 'superadmin' && (admin.role !== 'admin' || role === 'admin' || role === 'superadmin')) {

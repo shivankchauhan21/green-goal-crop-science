@@ -5,6 +5,7 @@ import {
   generateToken, 
   checkRateLimit, 
   validateRequest, 
+  normalizePhone,
   errorResponse, 
   successResponse, 
   logRequest 
@@ -35,7 +36,8 @@ export async function POST(request: NextRequest) {
           return errorResponse(validation.errors.join(', '), 400)
         }
 
-        const { phone, password, name } = data
+        const { password, name } = data
+        const phone = normalizePhone(data.phone)
 
         // Check if user exists
         const { data: existingUser } = await supabaseAdmin
@@ -69,7 +71,8 @@ export async function POST(request: NextRequest) {
           return errorResponse(validation.errors.join(', '), 400)
         }
 
-        const { phone, password } = data
+        const { password } = data
+        const phone = normalizePhone(data.phone)
 
         if (!checkRateLimit(phone, 5, 300000)) {
           return errorResponse('Too many login attempts. Try again later.', 429)

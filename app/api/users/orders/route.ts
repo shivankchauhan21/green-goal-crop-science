@@ -284,22 +284,6 @@ export async function POST(request: NextRequest) {
       return errorResponse('Failed to create order', 500)
     }
 
-    // Update coupon usage count if coupon was used
-    if (couponId) {
-      const { data: currentCoupon } = await supabaseAdmin
-        .from('coupons')
-        .select('used_count')
-        .eq('id', couponId)
-        .single()
-      
-      if (currentCoupon) {
-        await supabaseAdmin
-          .from('coupons')
-          .update({ used_count: currentCoupon.used_count + 1 })
-          .eq('id', couponId)
-      }
-    }
-
     // Create order items
     const orderItemsWithOrderId = orderItems.map(item => ({
       ...item,
@@ -313,6 +297,22 @@ export async function POST(request: NextRequest) {
     if (itemsError) {
       await supabaseAdmin.from('orders').delete().eq('id', order.id)
       return errorResponse('Failed to create order items', 500)
+    }
+
+    // Update coupon usage count only after order and items are persisted
+    if (couponId) {
+      const { data: currentCoupon } = await supabaseAdmin
+        .from('coupons')
+        .select('used_count')
+        .eq('id', couponId)
+        .single()
+      
+      if (currentCoupon) {
+        await supabaseAdmin
+          .from('coupons')
+          .update({ used_count: currentCoupon.used_count + 1 })
+          .eq('id', couponId)
+      }
     }
 
     // Update stock

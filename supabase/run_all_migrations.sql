@@ -586,73 +586,80 @@ INSERT INTO app_settings (key, value, category, description) VALUES
 ON CONFLICT (key) DO NOTHING;
 
 -- =====================================================
--- Add RLS policies to allow anon access (for API)
+-- Tighten RLS policies (API uses service_role key)
 -- =====================================================
-CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON users FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON users FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON users FOR UPDATE USING (true);
+ALTER TABLE user_zone_join ENABLE ROW LEVEL SECURITY;
+ALTER TABLE addresses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app_settings ENABLE ROW LEVEL SECURITY;
 
+-- Drop any legacy wide-open anonymous policies if present
+DROP POLICY IF EXISTS "Allow anonymous read access" ON users;
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON users;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON users;
+
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON categories;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON categories;
+
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON products;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON products;
+
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON product_images;
+
+DROP POLICY IF EXISTS "Allow anonymous read access" ON carts;
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON carts;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON carts;
+
+DROP POLICY IF EXISTS "Allow anonymous read access" ON cart_items;
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON cart_items;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON cart_items;
+DROP POLICY IF EXISTS "Allow anonymous delete access" ON cart_items;
+
+DROP POLICY IF EXISTS "Allow anonymous read access" ON orders;
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON orders;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON orders;
+
+DROP POLICY IF EXISTS "Allow anonymous read access" ON order_items;
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON order_items;
+
+DROP POLICY IF EXISTS "Allow anonymous read access" ON transactions;
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON transactions;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON transactions;
+
+DROP POLICY IF EXISTS "Allow anonymous read access" ON otp_codes;
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON otp_codes;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON otp_codes;
+DROP POLICY IF EXISTS "Allow anonymous delete access" ON otp_codes;
+
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON zones;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON zones;
+
+DROP POLICY IF EXISTS "Allow anonymous read access" ON admin_zones;
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON admin_zones;
+DROP POLICY IF EXISTS "Allow anonymous delete access" ON admin_zones;
+
+DROP POLICY IF EXISTS "Allow anonymous read access" ON user_zone_join;
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON user_zone_join;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON user_zone_join;
+DROP POLICY IF EXISTS "Allow anonymous delete access" ON user_zone_join;
+
+DROP POLICY IF EXISTS "Allow anonymous read access" ON addresses;
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON addresses;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON addresses;
+DROP POLICY IF EXISTS "Allow anonymous delete access" ON addresses;
+
+DROP POLICY IF EXISTS "Allow anonymous read access" ON coupons;
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON coupons;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON coupons;
+
+DROP POLICY IF EXISTS "Allow anonymous insert access" ON app_settings;
+DROP POLICY IF EXISTS "Allow anonymous update access" ON app_settings;
+
+-- Public read-only access for non-sensitive catalog & settings tables
 CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON categories FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON categories FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON categories FOR UPDATE USING (true);
-
 CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON products FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON products FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON products FOR UPDATE USING (true);
-
 CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON product_images FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON product_images FOR INSERT WITH CHECK (true);
-
-CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON carts FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON carts FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON carts FOR UPDATE USING (true);
-
-CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON cart_items FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON cart_items FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON cart_items FOR UPDATE USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous delete access" ON cart_items FOR DELETE USING (true);
-
-CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON orders FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON orders FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON orders FOR UPDATE USING (true);
-
-CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON order_items FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON order_items FOR INSERT WITH CHECK (true);
-
-CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON transactions FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON transactions FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON transactions FOR UPDATE USING (true);
-
-CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON otp_codes FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON otp_codes FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON otp_codes FOR UPDATE USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous delete access" ON otp_codes FOR DELETE USING (true);
-
 CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON zones FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON zones FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON zones FOR UPDATE USING (true);
-
-CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON admin_zones FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON admin_zones FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous delete access" ON admin_zones FOR DELETE USING (true);
-
-CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON user_zone_join FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON user_zone_join FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON user_zone_join FOR UPDATE USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous delete access" ON user_zone_join FOR DELETE USING (true);
-
-CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON addresses FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON addresses FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON addresses FOR UPDATE USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous delete access" ON addresses FOR DELETE USING (true);
-
-CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON coupons FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON coupons FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON coupons FOR UPDATE USING (true);
-
 CREATE POLICY IF NOT EXISTS "Allow anonymous read access" ON app_settings FOR SELECT USING (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous insert access" ON app_settings FOR INSERT WITH CHECK (true);
-CREATE POLICY IF NOT EXISTS "Allow anonymous update access" ON app_settings FOR UPDATE USING (true);
 
 -- =====================================================
 -- Done! All migrations applied.
